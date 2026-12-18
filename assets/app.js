@@ -1,0 +1,276 @@
+/* nx7 client dashboard. Data lives in Supabase (tables in supabase/schema.sql) or, in demo mode, in this browser. */
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DAY = 864e5;
+const PLANS = window.NX7_PLANS || [];
+const CHANNELS = [
+  { id: "messenger", n: "Facebook Messenger", ic: "fa-brands fa-facebook-messenger", c: "ms", field: "Facebook Page link", ph: "https://facebook.com/yourpage" },
+  { id: "instagram", n: "Instagram DMs", ic: "fa-brands fa-instagram", c: "ig", field: "Instagram handle", ph: "@yourbusiness" },
+  { id: "whatsapp", n: "WhatsApp Business", ic: "fa-brands fa-whatsapp", c: "wa", field: "WhatsApp number (with country code)", ph: "+1 555 123 4567" },
+  { id: "website", n: "Website chat", ic: "fa-solid fa-globe", c: "wb", field: "Website address", ph: "https://yourbusiness.com" }
+];
+const VIEWS = { overview: "Overview", train: "Train your bot", channels: "Channels", widget: "Website widget", leads: "Leads", billing: "Plan and billing", settings: "Settings" };
+const SAMPLE_BOT = {
+  name: "CoolPro Aircon", industry: "Aircon and HVAC", hours: "Mon to Sat, 8 AM to 6 PM", location: "Downtown and nearby cities", web: "", tone: "friendly",
+  services: "Split-type cleaning: $45 per unit\nWindow-type cleaning: $30 per unit\nInverter installation: from $180\nRepair check-up: $25 (waived if we do the repair)",
+  faqs: [{ q: "Do you accept card payments?", a: "Yes, we accept card, bank transfer and cash after the service." }, { q: "How long does a cleaning take?", a: "About 45 minutes to 1 hour per unit." }, { q: "Do you service all brands?", a: "Yes, we service all major brands including Daikin, Carrier, LG and Panasonic." }],
+  alert: "owner@coolpro.example", never: "Discounts not listed above", meta: {}
+};
+const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3200); };
+
+/* ---------- data layer ---------- */
+let user, acct, bot, reqs = [];
+const A = window.NX7Auth, sb = A.client, live = A.live;
+const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const db = {
+  async account() {
+    if (!live) { let a = ls.get("nx7_demo_account"); if (!a) { a = { plan: "trial", trial_ends_at: new Date(Date.now() + 12 * DAY).toISOString(), created_at: new Date(Date.now() - 2 * DAY).toISOString(), channels: {} }; ls.set("nx7_demo_account", a); } return a; }
+    let { data } = await sb.from("nx7_accounts").select("*").eq("user_id", user.id).maybeSingle();
+    if (!data) { const ins = await sb.from("nx7_accounts").insert({ user_id: user.id, email: user.email, name: user.name }).select().single(); data = ins.data; }
+    return data || { plan: "trial", trial_ends_at: new Date(Date.now() + 14 * DAY).toISOString(), channels: {} };
+  },
+  async bot() {
+    if (!live) return ls.get("nx7_demo_bot") || JSON.parse(JSON.stringify(SAMPLE_BOT));
+    const { data } = await sb.from("nx7_bots").select("data").eq("user_id", user.id).maybeSingle();
+    return (data && data.data) || { name: "", industry: "", hours: "", location: "", web: "", tone: "friendly", services: "", faqs: [], alert: user.email, never: "", meta: {} };
+  },
+  async saveBot(d) {
+    if (!live) { ls.set("nx7_demo_bot", d); return true; }
+    const { error } = await sb.from("nx7_bots").upsert({ user_id: user.id, data: d, updated_at: new Date().toISOString() });
+    return !error;
+  },
+  async reqs() {
+    if (!live) return ls.get("nx7_demo_reqs") || [];
+    const { data } = await sb.from("nx7_requests").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
+    return data || [];
+  },
+  async addReq(kind, payload) {
+    const r = { kind, payload, created_at: new Date().toISOString(), status: "open" };
+    if (!live) { reqs.unshift(r); ls.set("nx7_demo_reqs", reqs); return true; }
+    const { error } = await sb.from("nx7_requests").insert({ user_id: user.id, kind, payload });
+    if (!error) reqs.unshift(r);
+    return !error;
+  }
+};
+
+/* ---------- routing ---------- */
+function show(view) {
+  if (!VIEWS[view]) view = "overview";
+  $$(".view").forEach(v => v.hidden = v.id !== "v-" + view);
+  $$(".side a.it, .btab a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + view));
+  $("#vTitle").textContent = VIEWS[view];
+  $("#app").classList.remove("nav");
+  if (view === "overview") renderOverview();
+  if (view === "channels") renderChannels();
+  if (view === "widget") renderWidget();
+  if (view === "leads") renderLeads();
+  if (view === "billing") renderBilling();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+$("#menuBtn").addEventListener("click", () => $("#app").classList.toggle("nav"));
+$("#moreBtn").addEventListener("click", () => $("#app").classList.toggle("nav"));
+$("#app").addEventListener("click", e => { if (e.target === $("#app") || e.target.classList.contains("mainp")) $("#app").classList.remove("nav"); });
+{
+  const ib = $("#installApp"), sh = () => { if (window.NX7Install && NX7Install.can()) ib.hidden = false; };
+  sh(); document.addEventListener("nx7:installable", sh);
+  ib.addEventListener("click", () => { const ios = /iphone|ipad|ipod/i.test(navigator.userAgent); NX7Install.go(); if (ios) $("#helloSub").textContent = "To install: tap the Share button, then “Add to Home Screen”."; });
+}
+
+/* ---------- overview ---------- */
+const daysLeft = () => Math.max(0, Math.ceil((Date.parse(acct.trial_ends_at) - Date.now()) / DAY));
+const planName = () => acct.plan === "trial" ? "Free trial" : (PLANS.find(p => p.id === acct.plan) || { n: acct.plan }).n;
+function steps() {
+  const m = bot.meta || {};
+  return [
+    ["Add your business profile", !!(bot.name && bot.industry && bot.hours), "train"],
+    ["Add services and prices", (bot.services || "").trim().length > 10, "train"],
+    ["Add at least 5 customer questions", (bot.faqs || []).filter(f => f.q && f.a).length >= 5, "train"],
+    ["Test your bot", !!m.tested, "train"],
+    ["Connect a channel", reqs.some(r => r.kind === "channel") || Object.values(acct.channels || {}).includes("on"), "channels"],
+    ["Add the widget to your website", !!m.copied, "widget"]
+  ];
+}
+function renderPill() {
+  const pill = $("#planPill span");
+  pill.textContent = acct.plan === "trial" ? `Free trial · ${daysLeft()} days left` : `${planName()} plan`;
+}
+function renderOverview() {
+  renderPill();
+  const total = 14, left = daysLeft();
+  $("#trialTitle").textContent = acct.plan === "trial" ? "Your free trial" : `${planName()} plan`;
+  $("#trialSub").textContent = acct.plan === "trial" ? `Ends on ${new Date(acct.trial_ends_at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Pick a plan any time to keep your bot running.` : "Your plan is active.";
+  $("#trialDays").textContent = acct.plan === "trial" ? `${left} days left` : "Active";
+  $("#trialBar").style.width = acct.plan === "trial" ? `${Math.min(100, (total - left) / total * 100)}%` : "100%";
+  $("#trialRep").textContent = acct.plan === "trial" ? "Includes 300 AI replies and all 4 channels." : "";
+  const st = steps(), done = st.filter(s => s[1]).length;
+  $("#checklist").innerHTML = st.map(s => `<li class="${s[1] ? "done" : ""}"><a href="#${s[2]}"><span class="bx2">${s[1] ? "✓" : ""}</span><span>${esc(s[0])}</span><i class="fa-solid fa-chevron-right"></i></a></li>`).join("");
+  $("#ringArc").style.strokeDashoffset = 188.5 * (1 - done / st.length);
+  $("#ringTxt").textContent = `${done}/${st.length}`;
+  const asked = reqs.some(r => r.kind === "golive");
+  const gl = $("#goLive"); gl.disabled = asked || done < 3; gl.textContent = asked ? "Go-live requested · we'll be in touch" : done < 3 ? "Finish the first 3 steps to go live" : "Request go-live";
+  gl.style.opacity = gl.disabled ? .55 : 1;
+  const sample = !live;
+  const IC = ["comments", "user-plus", "calendar-check", "headset"];
+  const S = sample ? [["Chats answered", "128", "+18%"], ["Leads captured", "34", "+9%"], ["Bookings made", "19", "+12%"], ["Handed to you", "6", "−3%"]] : [["Chats answered", "0"], ["Leads captured", "0"], ["Bookings made", "0"], ["Handed to you", "0"]];
+  $("#stats").innerHTML = S.map((s, i) => `<div class="cardx stat" style="--k:${i}"><span class="si"><i class="fa-solid fa-${IC[i]}"></i></span><b data-n="${s[1]}">${s[1]}</b><span>${s[0]}</span>${s[2] ? `<em class="dl${s[2][0] === "+" ? "" : " dn"}">${s[2]} this week</em>` : ""}</div>`).join("");
+  $$("#stats b[data-n]").forEach(b => { const n = +b.dataset.n; if (!n || matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 900); b.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+  $("#statsNote").textContent = sample ? "Sample numbers for the demo." : "Numbers update once your bot is live.";
+}
+$("#goLive").addEventListener("click", async () => { if (await db.addReq("golive", { at: new Date().toISOString() })) { toast(live ? "Go-live requested. We'll message you within one working day." : "Demo: go-live request saved in this browser."); renderOverview(); } });
+
+/* ---------- train + test chat ---------- */
+const F = { name: "#tName", industry: "#tInd", hours: "#tHours", location: "#tLoc", web: "#tWeb", tone: "#tTone", services: "#tServ", alert: "#tAlert", never: "#tNever" };
+function faqRow(f, i) {
+  return `<div class="faqr"><input id="fq${i}" placeholder="Question, e.g. Do you work on Sundays?" value="${esc(f.q)}" aria-label="Question ${i + 1}"><textarea id="fa${i}" rows="2" placeholder="Your answer" aria-label="Answer ${i + 1}">${esc(f.a)}</textarea><button type="button" data-del="${i}" aria-label="Remove question ${i + 1}"><i class="fa-solid fa-trash-can"></i></button></div>`;
+}
+function fillForm() {
+  Object.entries(F).forEach(([k, sel]) => { $(sel).value = bot[k] || (k === "tone" ? "friendly" : ""); });
+  const faqs = (bot.faqs && bot.faqs.length) ? bot.faqs : [{ q: "", a: "" }];
+  $("#faqRows").innerHTML = faqs.map(faqRow).join("");
+  $("#tcName").textContent = (bot.name || "Your bot") + " AI";
+  $("#savedAt").textContent = bot.meta && bot.meta.savedAt ? "Last saved " + new Date(bot.meta.savedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "Not saved yet";
+}
+function readForm() {
+  const d = Object.assign({}, bot);
+  Object.entries(F).forEach(([k, sel]) => { d[k] = $(sel).value.trim(); });
+  d.faqs = $$("#faqRows .faqr").map(r => ({ q: r.querySelector("input").value.trim(), a: r.querySelector("textarea").value.trim() })).filter(f => f.q || f.a);
+  return d;
+}
+$("#addFaq").addEventListener("click", () => { const n = $$("#faqRows .faqr").length; $("#faqRows").insertAdjacentHTML("beforeend", faqRow({ q: "", a: "" }, n)); $("#fq" + n).focus(); });
+$("#faqRows").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; b.closest(".faqr").remove(); if (!$$("#faqRows .faqr").length) $("#faqRows").innerHTML = faqRow({ q: "", a: "" }, 0); });
+$("#trainForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = readForm(); d.meta = Object.assign({}, bot.meta, { savedAt: new Date().toISOString() });
+  if (await db.saveBot(d)) { bot = d; fillForm(); toast("Saved. Your bot now uses this info."); tcReset(); } else toast("Couldn't save. Please try again.");
+});
+const STOP = new Set("the a an is are do does you your we our for to of in on at and or can i my me it this that what how when where with have has be will any there".split(" "));
+const words = s => (s.toLowerCase().match(/[a-z0-9$]+/g) || []).filter(w => w.length > 2 && !STOP.has(w));
+function answer(q) {
+  const d = readForm(), t = q.toLowerCase(), biz = d.name || "our business";
+  if (/^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(t)) return `Hi! Thanks for messaging ${biz}. How can I help you today?`;
+  const qw = words(q); let best = null, score = 0;
+  (d.faqs || []).forEach(f => { if (!f.q || !f.a) return; const fw = new Set(words(f.q)); const s = qw.filter(w => fw.has(w)).length; if (s > score) { score = s; best = f; } });
+  if (best && score >= 1) return best.a;
+  if (/(price|cost|how much|rate|fee)/.test(t)) return d.services ? `Here are our prices:\n${d.services.split("\n").slice(0, 6).join("\n")}\n\nWould you like to book?` : "Let me check our latest prices with the team and get back to you.";
+  if (/(hour|open|close|today|sunday|saturday|weekend)/.test(t)) return d.hours ? `We're open ${d.hours}.` : "Let me confirm our hours with the team.";
+  if (/(where|location|address|area|near)/.test(t)) return d.location ? `We serve ${d.location}.` : "Let me confirm our location with the team.";
+  if (/(book|appointment|schedule|reserve|slot|available)/.test(t)) return `I can book that for you! What day and time work best?${d.hours ? " We're open " + d.hours + "." : ""}`;
+  if (/(human|person|staff|owner|manager|call me)/.test(t)) return "Of course. I've let the team know and someone will reply here shortly.";
+  if (d.never && words(d.never).some(w => qw.includes(w))) return "That's something our team handles directly. I've passed your message on and they'll reply soon.";
+  return "Good question! I don't have that answer yet, so I've passed it to the team and they'll reply here soon.";
+}
+const tcBox = $("#tcMsgs");
+function tcBubble(who, text) { const d = document.createElement("div"); d.className = "mb " + (who === "c" ? "c" : "a"); if (who !== "c") d.innerHTML = `<span class="by">${esc((readForm().name || "Your bot") + " AI")}</span>`; d.appendChild(document.createTextNode(text)); tcBox.appendChild(d); tcBox.scrollTop = tcBox.scrollHeight; }
+function tcReset() {
+  tcBox.innerHTML = ""; const d = readForm();
+  tcBubble("a", `Hi! Thanks for messaging ${d.name || "us"}. How can I help?`);
+  const sug = ["How much does it cost?", "What are your hours?", "Can I book for Saturday?"].concat((d.faqs || []).filter(f => f.q).slice(0, 2).map(f => f.q));
+  $("#tcQs").innerHTML = sug.map(s => `<button type="button">${esc(s)}</button>`).join("");
+}
+async function tcAsk(q) {
+  q = q.trim(); if (!q) return;
+  tcBubble("c", q);
+  const ty = document.createElement("div"); ty.className = "mb a"; ty.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'; tcBox.appendChild(ty); tcBox.scrollTop = tcBox.scrollHeight;
+  await new Promise(r => setTimeout(r, 650)); ty.remove(); tcBubble("a", answer(q));
+  if (!(bot.meta && bot.meta.tested)) { bot.meta = Object.assign({}, bot.meta, { tested: true }); db.saveBot(bot); }
+}
+$("#tcQs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) tcAsk(b.textContent); });
+$("#tcForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#tcIn").value; $("#tcIn").value = ""; tcAsk(v); });
+$("#tName").addEventListener("input", () => { $("#tcName").textContent = ($("#tName").value.trim() || "Your bot") + " AI"; });
+
+/* ---------- channels ---------- */
+function chStatus(id) {
+  if ((acct.channels || {})[id] === "on") return ["Connected", "on"];
+  if (reqs.some(r => r.kind === "channel" && r.payload && r.payload.channel === id)) return ["Requested", "req"];
+  return ["Not connected", ""];
+}
+function renderChannels() {
+  $("#chCards").innerHTML = CHANNELS.map(c => {
+    const [label, cls] = chStatus(c.id);
+    return `<div class="cardx chc" id="ch-${c.id}"><div class="hd"><span class="ib ${c.c}"><span class="${c.ic}"></span></span><b>${c.n}</b><span class="badge ${cls}">${label}</span></div>
+      <p class="m2" style="margin:0">${cls === "on" ? "Live. nx7 is answering here." : cls === "req" ? "We're setting this up and will message you when it's live." : c.id === "website" ? "Paste the widget code on your site, then tell us your address so we can check it." : "Tell us where to connect and we'll guide you through giving access."}</p>
+      ${cls ? "" : `<button class="btn o" type="button" data-open="${c.id}" style="width:fit-content">Request connection</button><form class="frm" data-ch="${c.id}"><label>${c.field}<input id="chf-${c.id}" placeholder="${c.ph}" required></label><button class="btn" type="submit">Send request</button></form>`}</div>`;
+  }).join("");
+}
+$("#chCards").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (!b) return; const card = $("#ch-" + b.dataset.open); card.classList.add("open"); b.remove(); card.querySelector("input").focus(); });
+$("#chCards").addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target, id = f.dataset.ch, v = f.querySelector("input").value.trim();
+  if (!v) { f.querySelector("input").focus(); return; }
+  if (await db.addReq("channel", { channel: id, value: v })) { toast(live ? "Request sent. We'll guide you through access within one working day." : "Demo: request saved in this browser."); renderChannels(); }
+});
+
+/* ---------- widget ---------- */
+function renderWidget() {
+  const n = (bot.name || "Your business") + " Assistant";
+  $("#wCode").textContent = `<script>
+  window.nx7Config = {
+    botName: ${JSON.stringify(n)},
+    clientId: ${JSON.stringify(user.id)},
+    endpoint: "https://YOUR-PROJECT.supabase.co/functions/v1/nx7-chat"
+  };
+</script>
+<script src="${new URL("nx7-widget.js", location.href).href}" defer></script>`;
+  $("#wPrevName").textContent = n;
+  $("#wLau").innerHTML = window.NX7_LOGO || "";
+}
+$("#wCopy").addEventListener("click", () => {
+  const mark = () => { bot.meta = Object.assign({}, bot.meta, { copied: true }); db.saveBot(bot); };
+  if (navigator.clipboard) navigator.clipboard.writeText($("#wCode").textContent).then(() => { toast("Code copied. Paste it on your website."); mark(); }, () => toast("Select the code and copy it."));
+  else toast("Select the code and copy it.");
+});
+
+/* ---------- leads ---------- */
+function renderLeads() {
+  if (!live) {
+    const L = [["Andrea Reyes", "Messenger", "2 units cleaning", "Booked Sat 2 PM", "Hot"], ["Mark Torres", "Instagram", "Office install", "Site visit", "Hot"], ["Jessa Lim", "WhatsApp", "Repair visit", "Booked Mon 9 AM", "Warm"], ["Paolo Dizon", "Website", "Leak check", "Handed to you", "Warm"]];
+    $("#leadsBox").innerHTML = `<div style="overflow-x:auto"><table class="ltab"><thead><tr><th>Name</th><th>Channel</th><th>Need</th><th>Status</th><th>Score</th></tr></thead><tbody>${L.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="sample" style="margin-top:12px">Sample leads for the demo.</p>`;
+  } else $("#leadsBox").innerHTML = `<div class="empty"><i class="fa-regular fa-address-book"></i><b>No leads yet</b><p>Leads appear here as soon as your bot is live and customers start chatting.</p><a class="btn o" href="#overview">See what's left to go live</a></div>`;
+}
+
+/* ---------- billing ---------- */
+let yearly = false;
+function renderBilling() {
+  const pick = ls.get("nx7_plan_pick") || localStorage.getItem("nx7_plan_pick");
+  const asked = reqs.find(r => r.kind === "plan");
+  $("#curPlan").textContent = acct.plan === "trial" ? `Free trial · ${daysLeft()} days left${asked ? ` · ${(PLANS.find(p => p.id === asked.payload.plan) || {}).n || ""} invoice requested` : ""}` : `${planName()} plan · active`;
+  $("#aPlans").innerHTML = PLANS.map(x => {
+    const per = yearly ? x.m * 10 / 12 : x.m, cur = acct.plan === x.id;
+    return `<div class="pc${x.hl ? " hl" : ""}"><div class="nm">${x.n}${pick === x.id ? "<em>Your pick</em>" : x.hl ? "<em>Most popular</em>" : ""}</div><div class="pr">$${Number.isInteger(per) ? per : per.toFixed(2)}<small> / month</small></div><p class="bill">${yearly ? `Billed $${x.m * 10} yearly` : "Billed monthly"}</p><ul>${x.f.slice(0, 5).map(f => `<li>${f}</li>`).join("")}</ul><button type="button" class="btn${x.hl ? "" : " o"}" data-plan="${x.id}" ${cur ? "disabled" : ""}>${cur ? "Current plan" : "Choose " + x.n}</button></div>`;
+  }).join("");
+}
+$("#aBilling").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; yearly = b.dataset.b === "y"; $$("#aBilling button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderBilling(); });
+$("#aPlans").addEventListener("click", async e => {
+  const b = e.target.closest("[data-plan]"); if (!b || b.disabled) return;
+  const p = PLANS.find(x => x.id === b.dataset.plan);
+  if (await db.addReq("plan", { plan: p.id, billing: yearly ? "yearly" : "monthly" })) { toast(live ? `Thanks! We'll email your ${p.n} invoice within 24 hours.` : `Demo: ${p.n} request saved in this browser.`); renderBilling(); }
+});
+
+/* ---------- settings ---------- */
+$("#exportBtn").addEventListener("click", () => {
+  const data = JSON.stringify({ account: acct, bot, requests: reqs }, null, 2);
+  if (navigator.clipboard) navigator.clipboard.writeText(data).then(() => toast("Your data is copied as JSON."), () => toast("Copy isn't allowed here."));
+});
+$("#delBtn").addEventListener("click", async () => { if (await db.addReq("delete", { email: user.email })) toast(live ? "Deletion requested. We'll confirm by email within 2 working days." : "Demo: deletion request saved in this browser."); });
+[$("#signOut"), $("#signOut2")].forEach(b => b.addEventListener("click", () => A.signOut()));
+
+/* ---------- boot ---------- */
+(async function boot() {
+  $("#appLogo").innerHTML = (window.NX7_LOGO || "") + "nx7";
+  user = await A.getUser();
+  if (!user) { location.replace("login.html"); return; }
+  $("#demoBar").hidden = live;
+  $("#meName").textContent = user.name; $("#meMail").textContent = user.email;
+  { const h = new Date().getHours(), first = String(user.name || "").split(" ")[0]; $("#hello").textContent = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (first && first !== "…" ? ", " + first : ""); }
+  $("#sName").value = user.name; $("#sMail").value = user.email;
+  const ava = $("#meAva");
+  if (user.avatar) { const img = document.createElement("img"); img.src = user.avatar; img.alt = ""; img.referrerPolicy = "no-referrer"; ava.replaceWith(img); }
+  else ava.textContent = (user.name || "?").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  try { [acct, bot, reqs] = await Promise.all([db.account(), db.bot(), db.reqs()]); }
+  catch (e) { toast("Couldn't load your data. Check the Supabase setup."); acct = { plan: "trial", trial_ends_at: new Date(Date.now() + 14 * DAY).toISOString(), channels: {} }; bot = { faqs: [], meta: {} }; reqs = []; }
+  bot.meta = bot.meta || {};
+  fillForm(); tcReset(); renderPill();
+  show(location.hash.slice(1) || "overview");
+})();
+}

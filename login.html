@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · nx7</title>
+<meta name="claude:search" content="Log-in page for nx7, an AI chatbot service: Google and Facebook log-in buttons, a link to start a free trial, and a dark panel with an animated sample chat.">
+<meta name="description" content="Log in to your nx7 dashboard with Google.">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="nx7">
+<meta property="og:image" content="assets/img/nx7-chrome.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script>try{var t=localStorage.getItem("nx7-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="auth" class="authp">
+<script src="assets/chrome.js"></script>
+<!--ld--><div id="nxld" aria-hidden="true"><div class="nxld-in"><svg class="nxld-mk" viewBox="6 18 184 180"><circle class="d" cx="38" cy="52" r="24" pathLength="1"/><line class="d l1" x1="62" y1="52" x2="156" y2="52" pathLength="1"/><line class="d l2" x1="156" y1="52" x2="78" y2="164" pathLength="1"/><circle class="b b1" cx="156" cy="52" r="30"/><circle class="b b2" cx="78" cy="164" r="30"/></svg><b class="nxld-wm">nx7</b><i class="nxld-bar"><i></i></i></div></div>
+<style>#nxld{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;background:#fff;color:#0b0b14;transition:opacity .5s,visibility 0s .5s}:root[data-theme=dark] #nxld{background:#07070c;color:#fff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #nxld{background:#07070c;color:#fff}}#nxld.out{opacity:0;visibility:hidden}#nxld.out .nxld-in{transform:scale(1.06);opacity:0}.nxld-in{display:grid;justify-items:center;gap:16px;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .4s}.nxld-mk{width:76px;height:76px;overflow:visible}.nxld-mk .d{fill:none;stroke:currentColor;stroke-width:12;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:nxd .55s cubic-bezier(.6,0,.2,1) forwards}.nxld-mk .l1{animation-delay:.35s}.nxld-mk .l2{animation-delay:.6s}.nxld-mk .b{fill:currentColor;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:nxb .45s cubic-bezier(.34,1.56,.64,1) forwards}.nxld-mk .b1{animation-delay:.55s}.nxld-mk .b2{animation-delay:.95s}.nxld-wm{font:800 26px/1 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em;opacity:0;transform:translateY(6px);animation:nxw .5s 1s forwards}.nxld-bar{width:120px;height:2px;border-radius:2px;background:currentColor;opacity:.15;position:relative;overflow:hidden;display:block}.nxld-bar i{position:absolute;inset:0;background:currentColor;transform-origin:left;transform:scaleX(0);animation:nxp 1.6s cubic-bezier(.4,0,.2,1) forwards}#nxld .nxld-bar{opacity:1;background:rgba(127,127,140,.22)}@keyframes nxd{to{stroke-dashoffset:0}}@keyframes nxb{to{transform:scale(1)}}@keyframes nxw{to{opacity:1;transform:none}}@keyframes nxp{to{transform:scaleX(.9)}}@media(prefers-reduced-motion:reduce){.nxld-mk .d,.nxld-mk .b,.nxld-wm,.nxld-bar i{animation-duration:.01s;animation-delay:0s}}</style>
+<script>(function(){var el=document.getElementById("nxld"),k="nx7_loaded";try{if(sessionStorage.getItem(k)){el.remove();return}sessionStorage.setItem(k,"1")}catch(e){}var t0=Date.now(),done=false;function hide(){if(done)return;done=true;var w=Math.max(0,1300-(Date.now()-t0));setTimeout(function(){var b=el.querySelector(".nxld-bar i");if(b){b.style.transition="transform .25s";b.style.transform="scaleX(1)"}setTimeout(function(){el.classList.add("out");setTimeout(function(){el.remove()},600)},250)},w)}addEventListener("load",hide);setTimeout(hide,5000)})();</script><!--/ld-->
+<div class="auth">
+ <section class="af">
+  <div class="top"><a class="logo" href="index.html" id="authLogo">nx7</a><button class="tog" type="button" id="tog" aria-label="Switch between light and dark mode"><svg class="mo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="su" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
+  <div class="afc">
+   
+   <h1 data-in style="--d:.1s">Welcome back</h1>
+   <p class="lede" data-in style="--d:.2s">Log in to manage your AI agent, inbox and plan.</p>
+   
+   <div data-in style="--d:.3s">
+    <div class="obtns">
+     <button class="gbtn" type="button" data-p="google"><span class="pl"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span>Continue with Google</button>
+     <button class="gbtn" type="button" data-p="facebook"><span class="pl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0866FF"/><path fill="#fff" d="M15.1 15.4l.5-3.4h-3.2V9.8c0-.9.4-1.8 1.9-1.8h1.5V5.1s-1.4-.2-2.7-.2c-2.7 0-4.5 1.7-4.5 4.7V12H5.6v3.4h3V24c.6.1 1.2.1 1.8.1s1.3 0 1.9-.1v-8.6z"/></svg></span>Continue with Facebook</button>
+    </div>
+    <p class="note" id="demoNote" hidden>Preview mode: sign-in isn't connected yet, so this opens a demo dashboard with sample data.</p>
+   </div>
+   
+   <p class="fine">Use the same Google or Facebook account you use for Ainexbot.</p>
+   <p class="switch">New to nx7? <a href="signup.html">Start your free trial</a></p>
+  </div>
+  <div class="afoot">© 2026 nx7 by Ainexbot · <a href="index.html">Back to site</a></div>
+ </section>
+ <aside class="as" aria-hidden="true">
+  <img class="aslogo" src="assets/img/nx7-chrome.webp" alt="" width="132" height="132">
+  <h2>Your inbox kept working while you were away</h2>
+  <p class="sub">nx7 answers on Messenger, Instagram, WhatsApp and your website, 24 hours a day.</p>
+  <div class="demo-chat" id="demoChat">
+   <div class="mb c" style="--k:0">Hi! Do you have slots this Saturday?</div>
+   <div class="mb a" style="--k:1"><span class="by">nx7 AI</span>Yes! 10:00 AM and 2:00 PM are open. Which one works?</div>
+   <div class="mb c" style="--k:2">2 PM please</div>
+   <div class="mb a" style="--k:3"><span class="by">nx7 AI</span>You're booked for Saturday at 2:00 PM. See you then!</div>
+   <div class="mb sys" style="--k:4">Lead saved · Booking confirmed</div>
+  </div>
+  <p class="sample" style="color:#6d6d7e;margin-top:14px">Sample conversation.</p>
+  <div class="aslogos"><span class="asl" style="-webkit-mask-image:url(assets/logos/meta.svg);mask-image:url(assets/logos/meta.svg)"></span><span class="asl" style="-webkit-mask-image:url(assets/logos/messenger.svg);mask-image:url(assets/logos/messenger.svg)"></span><span class="asl" style="-webkit-mask-image:url(assets/logos/instagram.svg);mask-image:url(assets/logos/instagram.svg)"></span><span class="asl" style="-webkit-mask-image:url(assets/logos/whatsapp.svg);mask-image:url(assets/logos/whatsapp.svg)"></span><span class="asl" style="-webkit-mask-image:url(assets/logos/claude.svg);mask-image:url(assets/logos/claude.svg)"></span><span class="asl" style="-webkit-mask-image:url(assets/logos/supabase.svg);mask-image:url(assets/logos/supabase.svg)"></span></div>
+ </aside>
+</div>
+<script src="assets/auth.js"></script>
+<script src="assets/site.js"></script>
+<script>
+{
+  const btns = document.querySelectorAll(".obtns .gbtn"), note = document.getElementById("demoNote");
+  document.getElementById("authLogo").innerHTML = window.NX7_LOGO + "nx7";
+  if (!NX7Auth.live) note.hidden = false;
+  const plan = new URLSearchParams(location.search).get("plan");
+  const pick = document.getElementById("planPick");
+  if (pick && plan && (window.NX7_PLANS || []).some(p => p.id === plan)) { const p = NX7_PLANS.find(x => x.id === plan); pick.hidden = false; pick.textContent = "Plan after trial: " + p.n + " · $" + p.m + "/month"; }
+  NX7Auth.getUser().then(u => { if (u && NX7Auth.live) location.replace("app.html#overview"); });
+  btns.forEach(btn => btn.addEventListener("click", () => {
+    btns.forEach(b => b.disabled = true); btn.setAttribute("aria-busy", "true");
+    NX7Auth.signIn(btn.dataset.p, plan).catch(err => {
+      btns.forEach(b => b.disabled = false); btn.removeAttribute("aria-busy");
+      note.hidden = false; note.textContent = "Sign-in didn't start: " + ((err && err.message) || "please try again.");
+    });
+  }));
+  requestAnimationFrame(() => document.getElementById("demoChat").classList.add("go"));
+}
+</script>
+</body>
+</html>
