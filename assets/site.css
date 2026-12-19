@@ -1095,3 +1095,28 @@ footer .bot a{display:inline;padding:0}footer .bot a:hover{text-decoration:under
 .mechip{display:inline-flex;align-items:center;gap:10px;padding:5px 16px 5px 5px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;transition:transform .2s,box-shadow .25s}
 .mechip:hover{transform:translateY(-1px);box-shadow:0 10px 24px -12px rgba(10,10,30,.35)}
 .mechip img,.mechip span{width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--deep);color:#fff;display:grid;place-items:center;font-size:13px}
+
+/* ===== email / phone sign-in ===== */
+.ordiv{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:var(--mute);font-size:13px}
+.ordiv::before,.ordiv::after{content:"";flex:1;height:1px;background:var(--line)}
+.ctabs{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--chip);margin-bottom:12px}
+.ctabs[hidden]{display:none}
+.ctabs button{all:unset;cursor:pointer;padding:7px 16px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--mute)}
+.ctabs button[hidden]{display:none}
+.ctabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(10,10,30,.08)}
+.ctabs button:focus-visible{outline:2px solid var(--ink)}
+.cform{display:grid;gap:8px}
+.cform[hidden]{display:none}
+.cform label{font-size:13px;font-weight:600}
+.cform input{height:50px;border-radius:14px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 16px;outline:none;transition:border-color .2s,box-shadow .2s}
+.cform input:focus{border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 10%,transparent)}
+#cCode{letter-spacing:.4em;font-size:20px;font-weight:700;text-align:center}
+.cbtn{width:100%;justify-content:center;min-height:50px;margin-top:4px}
+.csent{margin:0 0 4px;font-size:14px;color:var(--ink2,var(--mute));line-height:1.5}
+.csent b{color:var(--ink);overflow-wrap:anywhere}
+.crow{display:flex;justify-content:space-between;gap:10px;margin-top:2px}
+.lnk2{all:unset;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.lnk2:disabled{opacity:.5;cursor:default;text-decoration:none}
+.lnk2:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+.note.ok{background:color-mix(in srgb,#22c55e 14%,transparent)}
+.note[hidden]{display:none}
