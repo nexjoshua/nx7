@@ -1091,3 +1091,4 @@ footer .bot a{display:inline;padding:0}footer .bot a:hover{text-decoration:under
  .tools-bar select{flex:1}
 }
 @media(max-width:900px){.rq .rb{flex:1 1 calc(100% - 60px)}}
+.demo-bar[hidden],[hidden].demo-bar{display:none!important}
