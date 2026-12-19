@@ -255,11 +255,31 @@ function renderLeads() {
 // Prices in pesos for QR payments (monthly). Yearly = 10 months. 0 = not set yet, so the USD price shows.
 const PAY = {
   php: { starter: 0, growth: 0, pro: 0 },
+  card: false,          // true once PayMongo is connected (Supabase function nx7-checkout): card, GCash and Maya checkout that turns the plan on by itself
   methods: [
-    { id: "gcash", n: "GCash", ic: "fa-solid fa-wallet", qr: "assets/img/pay-gcash.png", name: "", tip: "Scan with GCash, Maya or any bank app" },
-    { id: "bank", n: "Bank QR", ic: "fa-solid fa-building-columns", qr: "assets/img/pay-bank.png", name: "", tip: "Scan with any bank or e-wallet app (InstaPay QR Ph)" }
+    { id: "gcash", n: "GCash", ic: "fa-solid fa-wallet", qr: "assets/img/pay-gcash.png", name: "Joshua M.", tip: "Scan with GCash, Maya or any bank app",
+      emv: "00020101021127830012com.p2pqrpay0111GXCHPHM2XXX02089996440303152170200000006560417DWQM4TK3JDO7JOQYB5204601653036085802PH5909JO***A M.6014San Roque (Pob6104123463041F07" },
+    { id: "bank", n: "BPI", ic: "fa-solid fa-building-columns", qr: "assets/img/pay-bank.png", name: "Joshua Mendoza", tip: "Scan with any bank or e-wallet app (InstaPay QR Ph)",
+      emv: "00020101021127610012com.p2pqrpay0111BOPIPHMMXXX0208999644030414000040595086315204601653036085802PH5906Joshua6011Makati City6304A20E" }
   ]
 };
+/* QR Ph with the amount filled in: same account, plus the amount (tag 54), new checksum */
+function emvWithAmount(emv, amount) {
+  const tl = []; let i = 0;
+  while (i + 4 <= emv.length) { const t = emv.slice(i, i + 2), l = +emv.slice(i + 2, i + 4); tl.push([t, emv.slice(i + 4, i + 4 + l)]); i += 4 + l; }
+  const m = new Map(tl.filter(x => x[0] !== "63")); m.set("01", "12"); m.set("54", Number(amount).toFixed(2));
+  let out = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([t, v]) => t + String(v.length).padStart(2, "0") + v).join("") + "6304";
+  let c = 0xFFFF; for (const ch of out) { c ^= ch.charCodeAt(0) << 8; for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
+  return out + c.toString(16).toUpperCase().padStart(4, "0");
+}
+let qrLib = null;
+const loadQr = () => qrLib || (qrLib = new Promise((ok, no) => { if (window.qrcode) return ok(window.qrcode); const sc = document.createElement("script"); sc.src = "assets/vendor/qrcode.js"; sc.onload = () => ok(window.qrcode); sc.onerror = no; document.head.appendChild(sc); }));
+async function drawQr(cv, text) {
+  const q = (await loadQr())(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(), pad = 4, px = 8, size = (n + pad * 2) * px, g = cv.getContext("2d");
+  cv.width = cv.height = size; g.fillStyle = "#fff"; g.fillRect(0, 0, size, size); g.fillStyle = "#0b0b14";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + pad) * px, (r + pad) * px, px, px);
+}
 let yearly = false, payState = null;
 const peso = n => "₱" + Number(n).toLocaleString("en-PH");
 const priceOf = (p, yr) => { const php = PAY.php[p.id] || 0; return php ? { txt: peso(yr ? php * 10 : php), amt: yr ? php * 10 : php, cur: "PHP" } : { txt: "$" + (yr ? p.m * 10 : p.m), amt: yr ? p.m * 10 : p.m, cur: "USD" }; };
@@ -282,7 +302,7 @@ $("#aBilling").addEventListener("click", e => { const b = e.target.closest("butt
 $("#aPlans").addEventListener("click", e => { const b = e.target.closest("[data-plan]"); if (!b || b.disabled) return; openPay(PLANS.find(x => x.id === b.dataset.plan)); });
 
 function openPay(p) {
-  payState = { p, yr: yearly, m: PAY.methods[0], step: 1, last: document.activeElement };
+  payState = { p, yr: yearly, m: PAY.methods[0], step: 1, last: document.activeElement, amtQr: !!PAY.php[p.id] };
   $("#payBk").hidden = false; $("#pay").hidden = false; requestAnimationFrame(() => { $("#payBk").classList.add("on"); $("#pay").classList.add("on"); });
   document.body.style.overflow = "hidden"; payRender();
 }
@@ -296,12 +316,14 @@ function payRender() {
   const head = `<div class="pay-hd"><span class="pay-kick">${S.p.n} · ${S.yr ? "yearly" : "monthly"}</span><h3 id="payT">${S.step === 3 ? "Payment sent for checking" : "Pay with QR"}</h3></div>`;
   if (S.step === 1) {
     body.innerHTML = head + `<div class="pay-amt"><small>Amount to pay</small><b>${pr.txt}</b>${pr.cur === "USD" ? "<span>Send the peso amount at today's rate, or reply to our email for the exact amount.</span>" : ""}<button type="button" class="lnk2" id="payCopy"><i class="fa-regular fa-copy"></i> Copy amount</button></div>
+      ${PAY.card ? `<button type="button" class="btn pay-card" id="payCard"><i class="fa-solid fa-credit-card"></i> Pay by card, GCash or Maya</button><small class="pay-sub">Secure checkout by PayMongo. Your plan turns on by itself.</small><div class="ordiv">or scan our QR, no fees</div>` : ""}
       <div class="pay-seg" role="tablist">${PAY.methods.map(x => `<button type="button" role="tab" data-m="${x.id}" aria-selected="${x === m}"><i class="${x.ic}"></i>${x.n}</button>`).join("")}</div>
-      <div class="pay-qr"><img src="${m.qr}" alt="${m.n} QR code for paying nx7" id="payImg"><p class="pay-miss" id="payMiss" hidden>This QR code hasn't been added yet. Please email shuakai15@gmail.com and we'll send payment details.</p>
-        ${m.name ? `<b>${esc(m.name)}</b>` : ""}<small>${m.tip}</small><a class="lnk2" href="${m.qr}" download="nx7-${m.id}-qr.png"><i class="fa-solid fa-download"></i> Save QR image</a></div>
-      <ol class="pay-steps"><li>Open GCash or your bank app and tap <b>Scan</b> or <b>Pay QR</b>.</li><li>Scan this code. On your phone? Save the QR image and choose <b>Upload QR</b> in your app.</li><li>Enter exactly <b>${pr.txt}</b> and pay.</li><li>Come back here and tap <b>I've paid</b>.</li></ol>
+      <div class="pay-qr">${S.amtQr ? `<canvas id="payCv" role="img" aria-label="${m.n} QR code with ${pr.txt} filled in"></canvas><span class="pay-tag"><i class="fa-solid fa-check"></i> ${pr.txt} already filled in</span>` : `<img src="${m.qr}" alt="${m.n} QR code for paying nx7" id="payImg">`}
+        <b>${esc(m.name)} · ${m.n}</b><small>${m.tip}</small>
+        <div class="pay-links"><button type="button" class="lnk2" id="paySave"><i class="fa-solid fa-download"></i> Save QR image</button>${pr.cur === "PHP" ? `<button type="button" class="lnk2" id="payPlain">${S.amtQr ? "Use the plain QR" : "Use the QR with the amount"}</button>` : ""}</div></div>
+      <ol class="pay-steps"><li>Open GCash, Maya or your bank app and tap <b>Scan QR</b> or <b>Pay QR</b>.</li><li>Scan this code. On your phone? Tap <b>Save QR image</b>, then choose <b>Upload QR</b> in your app.</li><li>${S.amtQr ? `Check that it says <b>${pr.txt}</b>, then pay.` : `Enter exactly <b>${pr.txt}</b> and pay.`}</li><li>Come back here and tap <b>I've paid</b>.</li></ol>
       <button type="button" class="btn pay-go" id="payNext">I've paid</button>`;
-    $("#payImg").onerror = () => { $("#payImg").hidden = true; $("#payMiss").hidden = false; };
+    if (S.amtQr) drawQr($("#payCv"), emvWithAmount(m.emv, pr.amt)).catch(() => { S.amtQr = false; payRender(); });
   } else if (S.step === 2) {
     const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     body.innerHTML = head + `<form class="frm pay-f" id="payForm" novalidate>
@@ -323,9 +345,37 @@ $("#pay").addEventListener("click", e => {
   if (e.target.closest("#payX") || e.target.closest("#payOk")) return closePay();
   if (e.target.closest("#payNext")) { S.step = 2; payRender(); return; }
   if (e.target.closest("#payBack")) { S.step = 1; payRender(); return; }
+  if (e.target.closest("#payPlain")) { S.amtQr = !S.amtQr; payRender(); return; }
+  if (e.target.closest("#paySave")) {
+    const a = document.createElement("a"); a.download = `nx7-${S.p.id}-${S.m.id}-qr.png`;
+    a.href = S.amtQr && $("#payCv") ? $("#payCv").toDataURL("image/png") : S.m.qr; document.body.appendChild(a); a.click(); a.remove(); toast("QR saved. Open your app and choose Upload QR."); return;
+  }
+  if (e.target.closest("#payCard")) return cardCheckout(e.target.closest("#payCard"));
   if (e.target.closest("#payCopy")) { const pr = priceOf(S.p, S.yr); navigator.clipboard && navigator.clipboard.writeText(String(pr.amt)).then(() => toast("Amount copied: " + pr.amt), () => {}); }
 });
 $("#payBk").addEventListener("click", closePay);
+async function cardCheckout(btn) {
+  const S = payState; if (!live) { toast("Demo: card checkout opens here once PayMongo is connected."); return; }
+  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Opening secure checkout…';
+  try {
+    const { data, error } = await sb.functions.invoke("nx7-checkout", { body: { plan: S.p.id, billing: S.yr ? "yearly" : "monthly" } });
+    if (error || !data || !data.url) throw error || new Error("no url");
+    location.href = data.url;
+  } catch (e) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-credit-card"></i> Pay by card, GCash or Maya'; toast("Card checkout isn't available right now. Please use the QR below."); }
+}
+/* back from PayMongo: wait for the plan to switch on */
+async function afterCheckout() {
+  const q = new URLSearchParams(location.search); if (!q.has("paid") && !q.has("cancelled")) return;
+  history.replaceState(null, "", location.pathname + "#billing");
+  if (q.has("cancelled")) { toast("Checkout cancelled. Nothing was charged."); return; }
+  toast("Payment received. Turning on your plan…");
+  const before = acct.paid_until;
+  for (let i = 0; i < 20; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    try { const a = await db.account(); if (a && a.paid_until !== before) { acct = a; renderBilling(); renderOverview && renderOverview(); toast(`${planName()} is on. Thank you!`); return; } } catch (e) {}
+  }
+  toast("We got your payment. Your plan will show here within a few minutes.");
+}
 document.addEventListener("keydown", e => { if (e.key === "Escape" && payState) closePay(); });
 $("#pay").addEventListener("submit", async e => {
   e.preventDefault(); const S = payState; if (!S) return;
@@ -375,7 +425,7 @@ $("#delBtn").addEventListener("click", async () => { if (await db.addReq("delete
   catch (e) { toast("Couldn't load your data. Check the Supabase setup."); acct = { plan: "trial", trial_ends_at: new Date(Date.now() + 14 * DAY).toISOString(), channels: {} }; bot = { faqs: [], meta: {} }; reqs = []; }
   bot.meta = bot.meta || {};
   fillForm(); tcReset(); renderPill();
-  trackVisit(); adminLink();
+  trackVisit(); adminLink(); afterCheckout();
   show(location.hash.slice(1) || "overview");
 })();
 }
