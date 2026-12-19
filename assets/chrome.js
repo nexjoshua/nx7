@@ -3,6 +3,8 @@
 (function () {
   var LOGO = '<svg viewBox="6 18 184 180" aria-hidden="true"><line x1="62" y1="52" x2="156" y2="52" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><line x1="156" y1="52" x2="78" y2="164" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><circle cx="38" cy="52" r="24" fill="none" stroke="currentColor" stroke-width="12"/><circle cx="156" cy="52" r="30" fill="currentColor"/><circle cx="78" cy="164" r="30" fill="currentColor"/></svg>';
   window.NX7_LOGO = LOGO;
+  // where demo requests from the chat and the "Book a demo" form go (Google Apps Script "nx7 Leads": sheet + email)
+  window.NX7_LEAD_URL = "https://script.google.com/macros/s/AKfycby2Gh2FrJwSF5lb79sZH5sSDpqFMmJO9VANaMlgOTW4HM5CI_DmcT_p78-FxnhpK5Qn/exec";
   var page = document.body.getAttribute("data-page") || "";
   var links = [["how", "how-it-works.html", "How it works"], ["features", "features.html", "Features"], ["integrations", "integrations.html", "Integrations"], ["solutions", "solutions.html", "Solutions"], ["pricing", "pricing.html", "Pricing"], ["work", "work.html", "Work"], ["resources", "resources.html", "Resources"]];
   // Ainex brand logos: a full URL, or a file name in assets/img/brands/. Empty = letter badge.
