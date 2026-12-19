@@ -675,3 +675,34 @@ revealAll();
 $$(".head.words").forEach(h => wObs.observe(h));
 requestAnimationFrame(() => setTimeout(() => { document.body.classList.add("loaded"); $$(".split").forEach(el => el.classList.add("in")); }, 60));
 }
+
+/* ---------- Home: Bot Studio showcase (live studio in a frame, steps synced with it) ---------- */
+if (document.getElementById("studio")) {
+  const steps = [...document.querySelectorAll("#ssSteps li")], view = document.getElementById("ssView"), play = document.getElementById("ssPlay");
+  let frame = null, cur = 0, timer = null;
+  const mark = i => steps.forEach((s, k) => s.classList.toggle("on", k === i));
+  const cycle = () => { if (frame || matchMedia("(prefers-reduced-motion: reduce)").matches) return; timer = setInterval(() => { cur = (cur + 1) % steps.length; mark(cur); }, 2200); };
+  const load = i => {
+    if (frame) { frame.contentWindow.postMessage({ nx7studio: 1, type: "go", i }, location.origin); return; }
+    clearInterval(timer); view.classList.add("loading"); document.querySelector(".ss-frame").classList.add("live");
+    frame = document.createElement("iframe");
+    frame.title = "nx7 Bot Studio, live preview";
+    frame.src = "studio.html?guest=1&embed=1&lesson=" + ["identity", "voice", "knowledge", "examples", "rules", "test"][i || 0];
+    frame.allow = "clipboard-write";
+    frame.addEventListener("load", () => { view.classList.remove("loading"); frame.classList.add("in"); view.querySelectorAll(".ss-poster,.ss-play").forEach(el => el.remove()); });
+    view.appendChild(frame);
+  };
+  play.addEventListener("click", () => load(cur));
+  steps.forEach((s, i) => s.addEventListener("click", () => { cur = i; mark(i); load(i); }));
+  addEventListener("message", e => {
+    if (e.origin !== location.origin || !e.data || !e.data.nx7studio) return;
+    if (e.data.type === "lesson" && e.data.i < steps.length) { cur = e.data.i; mark(cur); }
+    if (e.data.type === "level") {
+      const d = e.data.done || {};
+      ["identity", "voice", "knowledge", "examples", "rules", "test"].forEach((k, i) => steps[i].classList.toggle("done", !!d[k]));
+      document.getElementById("ssBar").style.width = e.data.pct + "%"; document.getElementById("ssPct").textContent = e.data.pct + "%";
+    }
+  });
+  mark(0);
+  new IntersectionObserver(es => { if (es[0].isIntersecting && !timer) cycle(); else if (!es[0].isIntersecting) { clearInterval(timer); timer = null; } }).observe(document.getElementById("studio"));
+}
