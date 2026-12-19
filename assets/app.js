@@ -251,22 +251,102 @@ function renderLeads() {
   } else $("#leadsBox").innerHTML = `<div class="empty"><i class="fa-regular fa-address-book"></i><b>No leads yet</b><p>Leads appear here as soon as your bot is live and customers start chatting.</p><a class="btn o" href="#overview">See what's left to go live</a></div>`;
 }
 
-/* ---------- billing ---------- */
-let yearly = false;
+/* ---------- billing: QR payments (GCash / bank), checked and approved by Joshua in Admin ---------- */
+// Prices in pesos for QR payments (monthly). Yearly = 10 months. 0 = not set yet, so the USD price shows.
+const PAY = {
+  php: { starter: 0, growth: 0, pro: 0 },
+  methods: [
+    { id: "gcash", n: "GCash", ic: "fa-solid fa-wallet", qr: "assets/img/pay-gcash.png", name: "", tip: "Scan with GCash, Maya or any bank app" },
+    { id: "bank", n: "Bank QR", ic: "fa-solid fa-building-columns", qr: "assets/img/pay-bank.png", name: "", tip: "Scan with any bank or e-wallet app (InstaPay QR Ph)" }
+  ]
+};
+let yearly = false, payState = null;
+const peso = n => "₱" + Number(n).toLocaleString("en-PH");
+const priceOf = (p, yr) => { const php = PAY.php[p.id] || 0; return php ? { txt: peso(yr ? php * 10 : php), amt: yr ? php * 10 : php, cur: "PHP" } : { txt: "$" + (yr ? p.m * 10 : p.m), amt: yr ? p.m * 10 : p.m, cur: "USD" }; };
+const dateL = d => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 function renderBilling() {
   const pick = ls.get("nx7_plan_pick") || localStorage.getItem("nx7_plan_pick");
-  const asked = reqs.find(r => r.kind === "plan");
-  $("#curPlan").textContent = acct.plan === "trial" ? `Free trial · ${daysLeft()} days left${asked ? ` · ${(PLANS.find(p => p.id === asked.payload.plan) || {}).n || ""} invoice requested` : ""}` : `${planName()} plan · active`;
+  const pend = reqs.find(r => r.kind === "payment" && r.status === "open"), rej = reqs.find(r => r.kind === "payment" && r.status === "rejected");
+  const paid = acct.plan !== "trial" && acct.plan !== "paused";
+  let line = acct.plan === "trial" ? `Free trial · ${daysLeft()} days left` : `${planName()} plan · ${acct.paid_until ? "paid until " + dateL(acct.paid_until) : "active"}`;
+  if (pend) line += ` · ${(PLANS.find(p => p.id === pend.payload.plan) || {}).n || ""} payment submitted, we're checking it`;
+  else if (rej && (!paid || Date.parse(rej.created_at) > Date.parse(acct.paid_until || 0) - 40 * DAY)) line += " · We couldn't match your last payment. Check the reference number and try again, or reply to our email.";
+  $("#curPlan").textContent = line;
   $("#aPlans").innerHTML = PLANS.map(x => {
-    const per = yearly ? x.m * 10 / 12 : x.m, cur = acct.plan === x.id;
-    return `<div class="pc${x.hl ? " hl" : ""}"><div class="nm">${x.n}${pick === x.id ? "<em>Your pick</em>" : x.hl ? "<em>Most popular</em>" : ""}</div><div class="pr">$${Number.isInteger(per) ? per : per.toFixed(2)}<small> / month</small></div><p class="bill">${yearly ? `Billed $${x.m * 10} yearly` : "Billed monthly"}</p><ul>${x.f.slice(0, 5).map(f => `<li>${f}</li>`).join("")}</ul><button type="button" class="btn${x.hl ? "" : " o"}" data-plan="${x.id}" ${cur ? "disabled" : ""}>${cur ? "Current plan" : "Choose " + x.n}</button></div>`;
+    const per = yearly ? x.m * 10 / 12 : x.m, cur = acct.plan === x.id, pr = priceOf(x, yearly), isPend = pend && pend.payload.plan === x.id;
+    const label = isPend ? "Payment under review" : cur ? "Pay for the next " + (yearly ? "year" : "month") : "Choose " + x.n;
+    return `<div class="pc${x.hl ? " hl" : ""}"><div class="nm">${x.n}${cur ? "<em>Your plan</em>" : pick === x.id ? "<em>Your pick</em>" : x.hl ? "<em>Most popular</em>" : ""}</div><div class="pr">$${Number.isInteger(per) ? per : per.toFixed(2)}<small> / month</small></div><p class="bill">${yearly ? `Billed $${x.m * 10} yearly` : "Billed monthly"}${pr.cur === "PHP" ? ` · ${pr.txt} by QR` : ""}</p><ul>${x.f.slice(0, 5).map(f => `<li>${f}</li>`).join("")}</ul><button type="button" class="btn${x.hl ? "" : " o"}" data-plan="${x.id}" ${isPend ? "disabled" : ""}>${label}</button></div>`;
   }).join("");
 }
 $("#aBilling").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; yearly = b.dataset.b === "y"; $$("#aBilling button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderBilling(); });
-$("#aPlans").addEventListener("click", async e => {
-  const b = e.target.closest("[data-plan]"); if (!b || b.disabled) return;
-  const p = PLANS.find(x => x.id === b.dataset.plan);
-  if (await db.addReq("plan", { plan: p.id, billing: yearly ? "yearly" : "monthly" })) { toast(live ? `Thanks! We'll email your ${p.n} invoice within 24 hours.` : `Demo: ${p.n} request saved in this browser.`); renderBilling(); }
+$("#aPlans").addEventListener("click", e => { const b = e.target.closest("[data-plan]"); if (!b || b.disabled) return; openPay(PLANS.find(x => x.id === b.dataset.plan)); });
+
+function openPay(p) {
+  payState = { p, yr: yearly, m: PAY.methods[0], step: 1, last: document.activeElement };
+  $("#payBk").hidden = false; $("#pay").hidden = false; requestAnimationFrame(() => { $("#payBk").classList.add("on"); $("#pay").classList.add("on"); });
+  document.body.style.overflow = "hidden"; payRender();
+}
+function closePay() {
+  $("#payBk").classList.remove("on"); $("#pay").classList.remove("on"); document.body.style.overflow = "";
+  setTimeout(() => { $("#payBk").hidden = true; $("#pay").hidden = true; }, 250);
+  if (payState && payState.last) payState.last.focus(); payState = null;
+}
+function payRender() {
+  const S = payState, pr = priceOf(S.p, S.yr), m = S.m, body = $("#payBody");
+  const head = `<div class="pay-hd"><span class="pay-kick">${S.p.n} · ${S.yr ? "yearly" : "monthly"}</span><h3 id="payT">${S.step === 3 ? "Payment sent for checking" : "Pay with QR"}</h3></div>`;
+  if (S.step === 1) {
+    body.innerHTML = head + `<div class="pay-amt"><small>Amount to pay</small><b>${pr.txt}</b>${pr.cur === "USD" ? "<span>Send the peso amount at today's rate, or reply to our email for the exact amount.</span>" : ""}<button type="button" class="lnk2" id="payCopy"><i class="fa-regular fa-copy"></i> Copy amount</button></div>
+      <div class="pay-seg" role="tablist">${PAY.methods.map(x => `<button type="button" role="tab" data-m="${x.id}" aria-selected="${x === m}"><i class="${x.ic}"></i>${x.n}</button>`).join("")}</div>
+      <div class="pay-qr"><img src="${m.qr}" alt="${m.n} QR code for paying nx7" id="payImg"><p class="pay-miss" id="payMiss" hidden>This QR code hasn't been added yet. Please email shuakai15@gmail.com and we'll send payment details.</p>
+        ${m.name ? `<b>${esc(m.name)}</b>` : ""}<small>${m.tip}</small><a class="lnk2" href="${m.qr}" download="nx7-${m.id}-qr.png"><i class="fa-solid fa-download"></i> Save QR image</a></div>
+      <ol class="pay-steps"><li>Open GCash or your bank app and tap <b>Scan</b> or <b>Pay QR</b>.</li><li>Scan this code. On your phone? Save the QR image and choose <b>Upload QR</b> in your app.</li><li>Enter exactly <b>${pr.txt}</b> and pay.</li><li>Come back here and tap <b>I've paid</b>.</li></ol>
+      <button type="button" class="btn pay-go" id="payNext">I've paid</button>`;
+    $("#payImg").onerror = () => { $("#payImg").hidden = true; $("#payMiss").hidden = false; };
+  } else if (S.step === 2) {
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    body.innerHTML = head + `<form class="frm pay-f" id="payForm" novalidate>
+      <p class="m2" style="margin:0">Tell us about your ${pr.txt} ${m.n} payment so we can find it.</p>
+      <label>Reference number <small>(from your receipt)</small><input id="payRef" required maxlength="60" autocomplete="off" placeholder="e.g. 9012 345 678901"></label>
+      <div class="frow"><label>Date paid<input id="payDate" type="date" value="${today}" max="${today}" required></label><label>Paid from <small>(name on the account)</small><input id="payWho" maxlength="80" placeholder="${esc(user.name || "")}"></label></div>
+      <label>Screenshot of the receipt <small>(recommended)</small><input id="payFile" type="file" accept="image/*"></label>
+      <p class="pay-err" id="payErr" role="alert" hidden></p>
+      <div class="pay-row"><button type="button" class="lnk2" id="payBack"><i class="fa-solid fa-arrow-left"></i> Back to QR</button><button type="submit" class="btn" id="paySend">Submit payment</button></div></form>`;
+    $("#payRef").focus();
+  } else {
+    body.innerHTML = head + `<div class="pay-done"><span><i class="fa-solid fa-check"></i></span><p>Thanks! We got your payment details for <b>${pr.txt}</b>. We'll check it and switch on your <b>${S.p.n}</b> plan, usually within a few hours and always within 24 hours. You'll see it here once it's active.</p><button type="button" class="btn" id="payOk">Done</button></div>`;
+    $("#payOk").focus();
+  }
+}
+$("#pay").addEventListener("click", e => {
+  const S = payState; if (!S) return;
+  const mb = e.target.closest("[data-m]"); if (mb) { S.m = PAY.methods.find(x => x.id === mb.dataset.m); payRender(); return; }
+  if (e.target.closest("#payX") || e.target.closest("#payOk")) return closePay();
+  if (e.target.closest("#payNext")) { S.step = 2; payRender(); return; }
+  if (e.target.closest("#payBack")) { S.step = 1; payRender(); return; }
+  if (e.target.closest("#payCopy")) { const pr = priceOf(S.p, S.yr); navigator.clipboard && navigator.clipboard.writeText(String(pr.amt)).then(() => toast("Amount copied: " + pr.amt), () => {}); }
+});
+$("#payBk").addEventListener("click", closePay);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && payState) closePay(); });
+$("#pay").addEventListener("submit", async e => {
+  e.preventDefault(); const S = payState; if (!S) return;
+  const ref = $("#payRef").value.trim(), date = $("#payDate").value, file = $("#payFile").files[0], err = $("#payErr");
+  const fail = m => { err.textContent = m; err.hidden = false; $("#paySend").disabled = false; $("#paySend").textContent = "Submit payment"; };
+  if (ref.length < 4) { $("#payRef").focus(); return fail("Add the reference number from your receipt."); }
+  if (file && file.size > 5 * 1048576) return fail("That screenshot is over 5 MB. Try a smaller one.");
+  err.hidden = true; $("#paySend").disabled = true; $("#paySend").textContent = "Sending…";
+  const pr = priceOf(S.p, S.yr);
+  const payload = { plan: S.p.id, billing: S.yr ? "yearly" : "monthly", method: S.m.id, amount: pr.amt, currency: pr.cur, ref, paid_on: date, payer: $("#payWho").value.trim() || null, proof: null };
+  if (file && live) {
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+    const path = `${user.id}/${Date.now()}.${ext}`;
+    const up = await sb.storage.from("nx7-proofs").upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
+    if (up.error) return fail("Couldn't upload the screenshot. Try again, or submit without it.");
+    payload.proof = path;
+  }
+  if (!(await db.addReq("payment", payload))) return fail("Couldn't send. Check your connection and try again.");
+  if (window.NX7_LEAD_URL && live) fetch(window.NX7_LEAD_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ source: "nx7-payment", name: user.name, email: user.email || "", phone: user.phone || "", page: location.href, screenshot: !!payload.proof }, payload)) }).catch(() => {});
+  S.step = 3; payRender(); renderBilling();
 });
 
 /* ---------- settings ---------- */
