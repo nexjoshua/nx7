@@ -17,7 +17,7 @@ window.NX7_AUTH_CONFIG = {
   var live = !!(C.url && C.anonKey && window.supabase && window.supabase.createClient);
   var sb = live ? window.supabase.createClient(C.url, C.anonKey) : null;
   var appUrl = function () { return new URL("app.html", location.href).href; };
-  var demoUser = { id: "demo", email: "demo@nx7.app", name: "Demo User", avatar: "", demo: true };
+  var demoUser = { id: "demo", email: "demo@nx7.app", name: "Demo User", avatar: "", provider: "google", demo: true };
 
   window.NX7Auth = {
     live: live,
@@ -38,7 +38,7 @@ window.NX7_AUTH_CONFIG = {
         var u = r.data && r.data.session && r.data.session.user;
         if (!u) return null;
         var m = u.user_metadata || {};
-        return { id: u.id, email: u.email, name: m.full_name || m.name || u.email, avatar: m.avatar_url || m.picture || "" };
+        return { id: u.id, email: u.email, name: m.full_name || m.name || u.email, avatar: m.avatar_url || m.picture || "", provider: (u.app_metadata && u.app_metadata.provider) || "" };
       });
     },
     signOut: function () {
