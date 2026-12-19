@@ -281,8 +281,26 @@ async function drawQr(cv, text) {
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + pad) * px, (r + pad) * px, px, px);
 }
 let yearly = false, payState = null;
+/* currencies: prices are in USD; other currencies use today's exchange rate */
+const CURS = ["USD", "PHP", "AUD", "SGD", "EUR", "GBP", "CAD", "NZD", "AED", "JPY"];
+let FX = null, showCur = ls.get("nx7_cur") || (/Manila/.test((Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || "") ? "PHP" : "USD");
+async function loadFx() {
+  const c = ls.get("nx7_fx");
+  if (c && Date.now() - c.t < 6 * 36e5) { FX = c; return; }
+  try {
+    const r = await fetch("https://open.er-api.com/v6/latest/USD"), j = await r.json();
+    if (j && j.result === "success" && j.rates && j.rates.PHP) { FX = { t: Date.now(), rates: j.rates }; ls.set("nx7_fx", FX); }
+  } catch (e) { if (c) FX = c; }
+}
+const rate = c => c === "USD" ? 1 : (FX && FX.rates[c]) || 0;
+const whole = c => c === "PHP" || c === "JPY";
+const money = (v, c) => new Intl.NumberFormat("en", { style: "currency", currency: c, maximumFractionDigits: whole(c) ? 0 : 2, minimumFractionDigits: whole(c) || Number.isInteger(v) ? 0 : 2 }).format(v);
+const conv = (usd, c) => { const r = rate(c); if (!r) return null; const v = usd * r; return whole(c) ? Math.ceil(v) : Math.ceil(v * 100) / 100; };
 const peso = n => "₱" + Number(n).toLocaleString("en-PH");
-const priceOf = (p, yr) => { const php = PAY.php[p.id] || 0; return php ? { txt: peso(yr ? php * 10 : php), amt: yr ? php * 10 : php, cur: "PHP" } : { txt: "$" + (yr ? p.m * 10 : p.m), amt: yr ? p.m * 10 : p.m, cur: "USD" }; };
+const priceOf = (p, yr) => {
+  const usd = yr ? p.m * 10 : p.m, fixed = PAY.php[p.id] ? (yr ? PAY.php[p.id] * 10 : PAY.php[p.id]) : 0, php = fixed || conv(usd, "PHP");
+  return php ? { txt: peso(php), amt: php, cur: "PHP", usd, approx: !fixed } : { txt: "$" + usd, amt: usd, cur: "USD", usd };
+};
 const dateL = d => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 function renderBilling() {
   const pick = ls.get("nx7_plan_pick") || localStorage.getItem("nx7_plan_pick");
@@ -292,17 +310,25 @@ function renderBilling() {
   if (pend) line += ` · ${(PLANS.find(p => p.id === pend.payload.plan) || {}).n || ""} payment submitted, we're checking it`;
   else if (rej && (!paid || Date.parse(rej.created_at) > Date.parse(acct.paid_until || 0) - 40 * DAY)) line += " · We couldn't match your last payment. Check the reference number and try again, or reply to our email.";
   $("#curPlan").textContent = line;
+  const sel = $("#curSel"); if (sel && !sel.options.length) sel.innerHTML = CURS.map(c => `<option value="${c}">${c}</option>`).join("");
+  if (sel) sel.value = showCur;
+  const fxn = $("#fxNote");
+  if (fxn) fxn.textContent = showCur === "USD" ? "Prices are in US dollars." : rate(showCur) ? `Shown in ${showCur} at today's rate ($1 = ${new Intl.NumberFormat("en", { style: "currency", currency: showCur, maximumFractionDigits: 2 }).format(rate(showCur))}). Plans are priced in USD${showCur === "PHP" ? "; pay the peso amount by QR" : ""}.` : "Couldn't load today's rates, so prices show in US dollars.";
   $("#aPlans").innerHTML = PLANS.map(x => {
     const per = yearly ? x.m * 10 / 12 : x.m, cur = acct.plan === x.id, pr = priceOf(x, yearly), isPend = pend && pend.payload.plan === x.id;
     const label = isPend ? "Payment under review" : cur ? "Pay for the next " + (yearly ? "year" : "month") : "Choose " + x.n;
-    return `<div class="pc${x.hl ? " hl" : ""}"><div class="nm">${x.n}${cur ? "<em>Your plan</em>" : pick === x.id ? "<em>Your pick</em>" : x.hl ? "<em>Most popular</em>" : ""}</div><div class="pr">$${Number.isInteger(per) ? per : per.toFixed(2)}<small> / month</small></div><p class="bill">${yearly ? `Billed $${x.m * 10} yearly` : "Billed monthly"}${pr.cur === "PHP" ? ` · ${pr.txt} by QR` : ""}</p><ul>${x.f.slice(0, 5).map(f => `<li>${f}</li>`).join("")}</ul><button type="button" class="btn${x.hl ? "" : " o"}" data-plan="${x.id}" ${isPend ? "disabled" : ""}>${label}</button></div>`;
+    const loc = showCur !== "USD" && conv(per, showCur) != null, total = yearly ? x.m * 10 : x.m, usdM = Number.isInteger(per) ? per : per.toFixed(2);
+    const big = loc ? money(conv(per, showCur), showCur) : "$" + usdM;
+    const bill = loc ? `${yearly ? "Billed " + money(conv(total, showCur), showCur) + " yearly" : "Billed monthly"} · $${usdM} USD a month` : (yearly ? `Billed $${total} yearly` : "Billed monthly");
+    return `<div class="pc${x.hl ? " hl" : ""}"><div class="nm">${x.n}${cur ? "<em>Your plan</em>" : pick === x.id ? "<em>Your pick</em>" : x.hl ? "<em>Most popular</em>" : ""}</div><div class="pr">${loc ? '<span class="approx">≈</span>' : ""}${big}<small> / month</small></div><p class="bill">${bill}</p><ul>${x.f.slice(0, 5).map(f => `<li>${f}</li>`).join("")}</ul><button type="button" class="btn${x.hl ? "" : " o"}" data-plan="${x.id}" ${isPend ? "disabled" : ""}>${label}</button></div>`;
   }).join("");
 }
 $("#aBilling").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; yearly = b.dataset.b === "y"; $$("#aBilling button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderBilling(); });
+document.addEventListener("change", e => { if (e.target.id === "curSel") { showCur = e.target.value; ls.set("nx7_cur", showCur); renderBilling(); } });
 $("#aPlans").addEventListener("click", e => { const b = e.target.closest("[data-plan]"); if (!b || b.disabled) return; openPay(PLANS.find(x => x.id === b.dataset.plan)); });
 
 function openPay(p) {
-  payState = { p, yr: yearly, m: PAY.methods[0], step: 1, last: document.activeElement, amtQr: !!PAY.php[p.id] };
+  payState = { p, yr: yearly, m: PAY.methods[0], step: 1, last: document.activeElement, amtQr: priceOf(p, yearly).cur === "PHP" };
   $("#payBk").hidden = false; $("#pay").hidden = false; requestAnimationFrame(() => { $("#payBk").classList.add("on"); $("#pay").classList.add("on"); });
   document.body.style.overflow = "hidden"; payRender();
 }
@@ -315,7 +341,7 @@ function payRender() {
   const S = payState, pr = priceOf(S.p, S.yr), m = S.m, body = $("#payBody");
   const head = `<div class="pay-hd"><span class="pay-kick">${S.p.n} · ${S.yr ? "yearly" : "monthly"}</span><h3 id="payT">${S.step === 3 ? "Payment sent for checking" : "Pay with QR"}</h3></div>`;
   if (S.step === 1) {
-    body.innerHTML = head + `<div class="pay-amt"><small>Amount to pay</small><b>${pr.txt}</b>${pr.cur === "USD" ? "<span>Send the peso amount at today's rate, or reply to our email for the exact amount.</span>" : ""}<button type="button" class="lnk2" id="payCopy"><i class="fa-regular fa-copy"></i> Copy amount</button></div>
+    body.innerHTML = head + `<div class="pay-amt"><small>Amount to pay</small><b>${pr.txt}</b>${pr.cur === "USD" ? "<span>Send the peso amount at today's rate, or reply to our email for the exact amount.</span>" : pr.approx ? `<span>= $${pr.usd} USD at today's rate ($1 = ₱${rate("PHP").toFixed(2)}). Please pay exactly ${pr.txt}.</span>` : ""}<button type="button" class="lnk2" id="payCopy"><i class="fa-regular fa-copy"></i> Copy amount</button></div>
       ${PAY.card ? `<button type="button" class="btn pay-card" id="payCard"><i class="fa-solid fa-credit-card"></i> Pay by card, GCash or Maya</button><small class="pay-sub">Secure checkout by PayMongo. Your plan turns on by itself.</small><div class="ordiv">or scan our QR, no fees</div>` : ""}
       <div class="pay-seg" role="tablist">${PAY.methods.map(x => `<button type="button" role="tab" data-m="${x.id}" aria-selected="${x === m}"><i class="${x.ic}"></i>${x.n}</button>`).join("")}</div>
       <div class="pay-qr">${S.amtQr ? `<canvas id="payCv" role="img" aria-label="${m.n} QR code with ${pr.txt} filled in"></canvas><span class="pay-tag"><i class="fa-solid fa-check"></i> ${pr.txt} already filled in</span>` : `<img src="${m.qr}" alt="${m.n} QR code for paying nx7" id="payImg">`}
@@ -385,7 +411,7 @@ $("#pay").addEventListener("submit", async e => {
   if (file && file.size > 5 * 1048576) return fail("That screenshot is over 5 MB. Try a smaller one.");
   err.hidden = true; $("#paySend").disabled = true; $("#paySend").textContent = "Sending…";
   const pr = priceOf(S.p, S.yr);
-  const payload = { plan: S.p.id, billing: S.yr ? "yearly" : "monthly", method: S.m.id, amount: pr.amt, currency: pr.cur, ref, paid_on: date, payer: $("#payWho").value.trim() || null, proof: null };
+  const payload = { plan: S.p.id, billing: S.yr ? "yearly" : "monthly", method: S.m.id, amount: pr.amt, currency: pr.cur, usd: pr.usd, fx: pr.cur === "PHP" && pr.approx ? +rate("PHP").toFixed(4) : null, ref, paid_on: date, payer: $("#payWho").value.trim() || null, proof: null };
   if (file && live) {
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
     const path = `${user.id}/${Date.now()}.${ext}`;
@@ -426,6 +452,7 @@ $("#delBtn").addEventListener("click", async () => { if (await db.addReq("delete
   bot.meta = bot.meta || {};
   fillForm(); tcReset(); renderPill();
   trackVisit(); adminLink(); afterCheckout();
+  loadFx().then(() => { if (location.hash === "#billing") renderBilling(); });
   show(location.hash.slice(1) || "overview");
 })();
 }
