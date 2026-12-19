@@ -1,5 +1,5 @@
 /* nx7 service worker: makes the site installable and fast, and shows the last version offline. */
-const CACHE = "nx7-v16";
+const CACHE = "nx7-v17";
 const SHELL = ["./", "index.html", "app.html", "login.html", "signup.html", "assets/site.css", "assets/site.js", "assets/chrome.js", "assets/app.js", "assets/auth.js", "nx7-widget.js", "favicon.svg", "manifest.webmanifest", "assets/icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
