@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Start your free trial · nx7</title>
-<meta name="claude:search" content="Sign-up page for nx7, an AI chatbot service: a Google sign-up button that starts a 14-day free trial, trial perks, and a dark panel with an animated sample chat.">
-<meta name="description" content="Start your 14-day nx7 free trial with Google.">
+<meta name="claude:search" content="Sign-up page for nx7, an AI chatbot service: Google, email and phone sign-up that starts a 14-day free trial, trial perks, and a dark panel with an animated sample chat.">
+<meta name="description" content="Start your 14-day nx7 free trial with Google, email or your phone.">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -40,6 +40,20 @@
     <div class="obtns">
      <button class="gbtn" type="button" data-p="google"><span class="pl"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span>Sign up with Google</button>
     </div>
+    <div class="ordiv"><span>or</span></div>
+    <div class="ctabs" id="ctabs" role="tablist" aria-label="Sign in with"><button type="button" role="tab" data-k="email" aria-selected="true">Email</button><button type="button" role="tab" data-k="phone" aria-selected="false" hidden>Phone</button></div>
+    <form class="cform" id="cStep1" novalidate>
+     <label for="cTo" id="cLab">Email address</label>
+     <input id="cTo" type="email" autocomplete="email" placeholder="you@business.com" required>
+     <button class="btn cbtn" type="submit" id="cSend">Continue with email</button>
+    </form>
+    <form class="cform" id="cStep2" hidden novalidate>
+     <p class="csent" id="cSent"></p>
+     <label for="cCode">6-digit code</label>
+     <input id="cCode" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+     <button class="btn cbtn" type="submit" id="cVerify">Verify and continue</button>
+     <div class="crow"><button type="button" class="lnk2" id="cBack">Change</button><button type="button" class="lnk2" id="cResend">Resend code</button></div>
+    </form>
     <p class="note" id="demoNote" hidden>Preview mode: sign-in isn't connected yet, so this opens a demo dashboard with sample data.</p>
    </div>
    <ul class="perks" data-in style="--d:.4s"><li>300 AI replies to try</li><li>Messenger, Instagram, WhatsApp and website</li><li>No card needed, cancel anytime</li><li>Free help setting it up</li></ul>
@@ -81,6 +95,48 @@
       note.hidden = false; note.textContent = "Sign-in didn't start: " + ((err && err.message) || "please try again.");
     });
   }));
+
+  // ----- email and phone sign-in -----
+  let kind = "email", to = "", cool = 0, coolT;
+  const $i = id => document.getElementById(id), tabs = $i("ctabs"), toIn = $i("cTo"), s1 = $i("cStep1"), s2 = $i("cStep2");
+  const say = (msg, ok) => { note.hidden = !msg; note.textContent = msg || ""; note.classList.toggle("ok", !!ok); };
+  const normPhone = v => { let d = String(v).replace(/[^\d+]/g, ""); if (d.startsWith("+")) return d; d = d.replace(/\D/g, ""); if (d.startsWith("63")) return "+" + d; if (d.startsWith("0")) return "+63" + d.slice(1); if (d.length === 10 && d.startsWith("9")) return "+63" + d; return "+" + d; };
+  const setKind = k => {
+    kind = k; tabs.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.k === k));
+    $i("cLab").textContent = k === "phone" ? "Mobile number" : "Email address";
+    toIn.type = k === "phone" ? "tel" : "email"; toIn.autocomplete = k === "phone" ? "tel" : "email";
+    toIn.placeholder = k === "phone" ? "0917 123 4567" : "you@business.com";
+    $i("cSend").textContent = k === "phone" ? "Text me a code" : "Continue with email"; toIn.value = ""; say("");
+  };
+  tabs.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setKind(b.dataset.k); });
+  NX7Auth.settings().then(st => { if (st.phone) tabs.querySelector('[data-k="phone"]').hidden = false; if (st.email === false && !st.phone) { tabs.hidden = true; s1.hidden = true; document.querySelector(".ordiv").hidden = true; } else if (st.email === false) setKind("phone"); });
+  const startCool = () => { cool = 30; const r = $i("cResend"); r.disabled = true; clearInterval(coolT); coolT = setInterval(() => { cool--; r.textContent = cool > 0 ? "Resend in " + cool + "s" : "Resend code"; if (cool <= 0) { r.disabled = false; clearInterval(coolT); } }, 1000); };
+  const send = () => {
+    const v = toIn.value.trim();
+    if (kind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { say("Enter a valid email address."); toIn.focus(); return Promise.resolve(false); }
+    if (kind === "phone" && v.replace(/\D/g, "").length < 10) { say("Enter your mobile number, for example 0917 123 4567."); toIn.focus(); return Promise.resolve(false); }
+    to = kind === "phone" ? normPhone(v) : v.toLowerCase();
+    $i("cSend").disabled = true; say("");
+    return (kind === "phone" ? NX7Auth.sendPhone(to, plan) : NX7Auth.sendEmail(to, plan)).then(() => {
+      s1.hidden = true; s2.hidden = false; tabs.hidden = true;
+      $i("cSent").innerHTML = kind === "phone" ? "We texted a 6-digit code to <b></b>." : "We sent a sign-in link to <b></b>. Open it on this device, or type the 6-digit code from the email.";
+      $i("cSent").querySelector("b").textContent = to;
+      $i("cBack").textContent = kind === "phone" ? "Change number" : "Change email";
+      if (!NX7Auth.live) say("Preview mode: type any 6 digits to open the demo dashboard.", true);
+      $i("cCode").value = ""; $i("cCode").focus(); startCool(); return true;
+    }).catch(err => { say((err && err.message) || "Couldn't send the code. Please try again."); return false; }).finally(() => { $i("cSend").disabled = false; });
+  };
+  s1.addEventListener("submit", e => { e.preventDefault(); send(); });
+  s2.addEventListener("submit", e => {
+    e.preventDefault(); const code = $i("cCode").value.replace(/\D/g, "");
+    if (code.length !== 6) { say("Enter the 6-digit code."); return; }
+    $i("cVerify").disabled = true; say("");
+    NX7Auth.verifyCode(kind, to, code).then(() => location.replace("app.html#overview"))
+      .catch(err => { say((err && /expired|invalid/i.test(err.message)) ? "That code is wrong or has expired. Check it, or tap Resend code." : ((err && err.message) || "Couldn't verify. Try again.")); $i("cVerify").disabled = false; });
+  });
+  $i("cCode").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); if (e.target.value.length === 6) s2.requestSubmit(); });
+  $i("cBack").addEventListener("click", () => { s2.hidden = true; s1.hidden = false; tabs.hidden = false; say(""); toIn.focus(); });
+  $i("cResend").addEventListener("click", () => { if (cool <= 0) send().then(ok => ok && say("New code sent.", true)); });
   requestAnimationFrame(() => document.getElementById("demoChat").classList.add("go"));
 }
 </script>
