@@ -483,14 +483,20 @@ if ($("#faqList")) {
 /* ---------- Contact / demo form ---------- */
 if ($("#df")) {
   const df = $("#df"), ok = $("#dfOk");
+  if ($("#fDate")) { const t = new Date(Date.now() + 864e5); $("#fDate").min = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }
   df.addEventListener("submit", e => {
     e.preventDefault();
     const v = id => ($(id) ? $(id).value.trim() : "");
     if (!v("#fFirst")) { $("#fFirst").focus(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("#fEmail"))) { $("#fEmail").focus(); return; }
-    const lead = { name: (v("#fFirst") + " " + v("#fLast")).trim(), email: v("#fEmail"), phone: v("#fPhone"), business: [v("#fBiz"), v("#fInd"), v("#fMsg")].filter(Boolean).join(" · ") };
+    const lead = { name: (v("#fFirst") + " " + v("#fLast")).trim(), email: v("#fEmail"), phone: v("#fPhone"), business: [v("#fBiz"), v("#fInd")].filter(Boolean).join(" · "), message: v("#fMsg") };
+    try { lead.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    if (v("#fDate")) {
+      const [y, m, d] = v("#fDate").split("-").map(Number), [hh, mm] = (v("#fTime") || "10:00").split(":").map(Number), dt = new Date(y, m - 1, d, hh, mm);
+      if (!isNaN(dt)) { lead.preferred_iso = dt.toISOString(); lead.preferred = dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + " at " + dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
+    }
     const sent = window.nx7 && window.nx7.lead ? window.nx7.lead(lead) : false;
-    ok.textContent = sent ? `Thanks, ${v("#fFirst")}! We'll email ${lead.email} within 24 hours.` : `Thanks, ${v("#fFirst")}! The form isn't connected yet, so please email shuakai15@gmail.com.`;
+    ok.textContent = sent ? `Thanks, ${v("#fFirst")}! ${lead.preferred ? "We got your request for " + lead.preferred + ". " : ""}Joshua will confirm by email with a Zoom link within 24 hours.` : `Thanks, ${v("#fFirst")}! The form isn't connected yet, so please email shuakai15@gmail.com.`;
     ok.hidden = false; df.reset();
   });
 }
