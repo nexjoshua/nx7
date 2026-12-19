@@ -207,6 +207,14 @@
   }
 
   /* ---------- Built-in demo replies (used when no endpoint is set) ---------- */
+  function zone() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } }
+  function tzCity() { var z = zone(); return z ? z.split("/").pop().replace(/_/g, " ") + " time" : "your local time"; }
+  function nextDays() {
+    var out = [], d = new Date(); d.setHours(12, 0, 0, 0);
+    while (out.length < 5) { d.setDate(d.getDate() + 1); if (d.getDay() === 0) continue;
+      out.push({ label: d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), y: d.getFullYear(), m: d.getMonth(), d: d.getDate() }); }
+    return out;
+  }
   function has(t, re) { return re.test(t); }
   function brain(raw) {
     var t = raw.toLowerCase().trim();
@@ -218,8 +226,26 @@
       return { text: "Got it. Last one: what's your business, and which channels get the most messages? (Messenger, Instagram, WhatsApp, website)" };
     }
     if (state.flow === "biz") {
-      state.lead.business = raw.trim(); state.flow = null; submitLead(state.lead);
-      return { text: "All set! Joshua from the Ainex team will email " + state.lead.email + " within 24 hours to schedule your demo.\n\nAnything else I can help with?", chips: ["Pricing", "Start free trial"] };
+      state.lead.business = raw.trim(); state.flow = "day"; state.days = nextDays();
+      return { text: "Thanks! The demo is a 30-minute Zoom call. Which day works best for you?", chips: state.days.map(function (d) { return d.label; }).concat(["Another day"]) };
+    }
+    if (state.flow === "day") {
+      var pick = null; (state.days || []).forEach(function (d) { if (d.label.toLowerCase() === t) pick = d; });
+      if (t === "another day") return { text: "No problem. Type the day that suits you, for example \"Friday, Jan 8\"." };
+      state.lead.day = pick; state.lead.dayText = pick ? pick.label : raw.trim(); state.flow = "time";
+      return { text: "And what time works for you? (your time, " + tzCity() + ")", chips: ["9:00 AM", "11:00 AM", "2:00 PM", "4:00 PM", "7:00 PM"] };
+    }
+    if (state.flow === "time") {
+      var L = state.lead, tm = raw.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/i);
+      L.preferred = L.dayText + " at " + raw.trim(); L.tz = zone();
+      if (L.day && tm) {
+        var h = +tm[1] % 12, mn = +(tm[2] || 0), ap = (tm[3] || "").toLowerCase();
+        if (ap.charAt(0) === "p") h += 12; else if (!ap && h < 7) h += 12;     // "2" means 2 PM
+        if (h < 24 && mn < 60) { var dt = new Date(L.day.y, L.day.m, L.day.d, h, mn); L.preferred_iso = dt.toISOString(); L.preferred = L.day.label + " at " + dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
+      }
+      var lead = { name: L.name, email: L.email, business: L.business, preferred: L.preferred, preferred_iso: L.preferred_iso || "", tz: L.tz };
+      state.flow = null; state.days = null; submitLead(lead);
+      return { text: "You're all set! I've sent your request for " + L.preferred + " (" + tzCity() + ").\n\nJoshua will confirm by email with your Zoom link, usually within 24 hours. Check " + L.email + " for a copy of your request.\n\nAnything else I can help with?", chips: ["Pricing", "Start free trial"] };
     }
     if (has(t, /^(hi|hello|hey|yo|good (morning|afternoon|evening))\b/)) return { text: "Hello! How can I help you today?", chips: cfg.quickReplies };
     if (has(t, /(book|demo|call|meeting|schedule|appointment|talk to)/)) {
