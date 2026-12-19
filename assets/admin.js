@@ -145,7 +145,7 @@ function filtered() {
 function renderClients() {
   const L = filtered();
   $("#cTable tbody").innerHTML = L.map(a => { const st = status(a), u = usage[a.user_id] || 0, lim = LIMIT[a.plan] || 0;
-    return `<tr data-open="${esc(a.user_id)}" tabindex="0"><td data-l="Client"><span class="cl">${avatar(a)}<span><b>${esc(a.name || "No name")}</b><small>${esc(a.email || "")}${bizName(a.user_id) ? " · " + esc(bizName(a.user_id)) : ""}</small></span></span></td>
+    return `<tr data-open="${esc(a.user_id)}" tabindex="0"><td data-l="Client"><span class="cl">${avatar(a)}<span><b>${esc(a.name || "No name")}</b><small>${esc(a.email || a.phone || "")}${bizName(a.user_id) ? " · " + esc(bizName(a.user_id)) : ""}</small></span></span></td>
     <td data-l="Plan"><span class="badge b-${st[1]}">${esc(st[0])}</span></td><td data-l="Channels">${chDots(a)}</td>
     <td data-l="AI"><span class="dot ${a.bot_on === false ? "d-off" : "d-on"}"></span>${a.bot_on === false ? "Off" : "On"}</td>
     <td data-l="Replies"><span class="use"><i style="width:${lim ? Math.min(100, u / lim * 100) : 0}%"></i></span>${u.toLocaleString()}${lim ? " / " + lim.toLocaleString() : ""}</td>
@@ -175,7 +175,7 @@ function renderLogins() {
   $("#lTable tbody").innerHTML = logins.map(l => { const a = byId(l.user_id);
     return `<tr data-open="${esc(l.user_id)}" tabindex="0"><td data-l="When">${ago(l.at)}<small class="sub">${new Date(l.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small></td>
     <td data-l="Client"><span class="cl">${avatar(a)}<span><b>${esc(a.name || a.email)}</b><small>${esc(a.email || "")}</small></span></span></td>
-    <td data-l="With"><i class="fa-brands fa-${l.provider === "facebook" ? "facebook" : "google"}"></i> ${esc(l.provider === "facebook" ? "Facebook" : l.provider === "google" ? "Google" : l.provider || "—")}</td><td data-l="Device">${esc(l.device || "—")}</td></tr>`; }).join("");
+    <td data-l="With"><i class="${({ facebook: "fa-brands fa-facebook", google: "fa-brands fa-google", email: "fa-regular fa-envelope", phone: "fa-solid fa-mobile-screen" })[l.provider] || "fa-solid fa-key"}"></i> ${esc(({ facebook: "Facebook", google: "Google", email: "Email", phone: "Phone" })[l.provider] || l.provider || "—")}</td><td data-l="Device">${esc(l.device || "—")}</td></tr>`; }).join("");
   $("#lEmpty").hidden = !!logins.length;
 }
 
@@ -184,9 +184,9 @@ function openClient(id) {
   const a = accts.find(x => x.user_id === id); if (!a) return;
   cur = a;
   const av = $("#dAva"); av.outerHTML = avatar(a).replace('class="av"', 'class="av" id="dAva"');
-  $("#dName").textContent = a.name || "No name"; $("#dMail").textContent = a.email || "";
+  $("#dName").textContent = a.name || "No name"; $("#dMail").textContent = [a.email, a.phone].filter(Boolean).join(" · ");
   const u = usage[a.user_id] || 0, lim = LIMIT[a.plan] || 0;
-  $("#dFacts").innerHTML = [["Joined", dateS(a.created_at)], ["Last seen", ago(a.last_seen)], ["Logins", a.login_count || 0], ["Signs in with", a.provider === "facebook" ? "Facebook" : a.provider === "google" ? "Google" : "—"], ["AI replies this month", u.toLocaleString() + (lim ? " of " + lim.toLocaleString() : "")], ["Status", status(a)[0]]].map(f => `<div><small>${f[0]}</small><b>${esc(f[1])}</b></div>`).join("");
+  $("#dFacts").innerHTML = [["Joined", dateS(a.created_at)], ["Last seen", ago(a.last_seen)], ["Logins", a.login_count || 0], ["Signs in with", ({ facebook: "Facebook", google: "Google", email: "Email", phone: "Phone" })[a.provider] || "—"], ["AI replies this month", u.toLocaleString() + (lim ? " of " + lim.toLocaleString() : "")], ["Status", status(a)[0]]].map(f => `<div><small>${f[0]}</small><b>${esc(f[1])}</b></div>`).join("");
   $("#dPlan").value = a.plan;
   $("#dTrial").textContent = a.plan === "trial" ? (daysLeft(a) > 0 ? `Trial ends ${dateS(a.trial_ends_at)}` : `Trial ended ${dateS(a.trial_ends_at)}`) : `Trial date: ${dateS(a.trial_ends_at)}`;
   $("#dBot").checked = a.bot_on !== false; $("#dBotTxt").textContent = a.bot_on !== false ? "On" : "Off";
@@ -239,9 +239,9 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.ma
 $("#rSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { rFilter = b.dataset.s; renderReqs(); } });
 ["#q", "#fPlan", "#fSort"].forEach(s => $(s).addEventListener("input", renderClients));
 $("#csvBtn").addEventListener("click", () => {
-  const cols = ["name", "email", "business", "plan", "trial_ends_at", "channels", "ai_on", "replies_this_month", "logins", "last_seen", "joined"];
+  const cols = ["name", "email", "phone", "business", "plan", "trial_ends_at", "channels", "ai_on", "replies_this_month", "logins", "last_seen", "joined"];
   const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-  const lines = [cols.join(",")].concat(filtered().map(a => [a.name, a.email, bizName(a.user_id), a.plan, a.trial_ends_at, Object.keys(a.channels || {}).filter(k => a.channels[k] === "on").join(" "), a.bot_on !== false, usage[a.user_id] || 0, a.login_count || 0, a.last_seen, a.created_at].map(q).join(",")));
+  const lines = [cols.join(",")].concat(filtered().map(a => [a.name, a.email, a.phone, bizName(a.user_id), a.plan, a.trial_ends_at, Object.keys(a.channels || {}).filter(k => a.channels[k] === "on").join(" "), a.bot_on !== false, usage[a.user_id] || 0, a.login_count || 0, a.last_seen, a.created_at].map(q).join(",")));
   const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
   const l = document.createElement("a"); l.href = url; l.download = "nx7-clients.csv"; l.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
