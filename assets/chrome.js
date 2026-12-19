@@ -18,6 +18,16 @@
     return '<i class="bimg"><img src="' + src + '" alt="" onerror="this.parentNode.className=\'\';this.parentNode.textContent=\'' + letter + '\'"></i>';
   };
   window.NX7_BADGE = badge;
+  // signed in already? (Supabase keeps the session in localStorage as sb-<project>-auth-token)
+  var me = null;
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (/^sb-.+-auth-token$/.test(k)) { var t = JSON.parse(localStorage.getItem(k)); var u = t && (t.user || (t.currentSession && t.currentSession.user)); if (u) { var m = u.user_metadata || {}; me = { name: m.full_name || m.name || u.email || "", avatar: m.avatar_url || m.picture || "" }; } }
+    }
+  } catch (e) {}
+  var esc = function (x) { return String(x || "").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var meChip = me ? '<a class="mechip" href="app.html#overview" title="Go to your dashboard">' + (me.avatar ? '<img src="' + esc(me.avatar) + '" alt="" referrerpolicy="no-referrer">' : '<span>' + esc((me.name || "?").charAt(0).toUpperCase()) + '</span>') + 'Dashboard</a>' : "";
   var nav = document.getElementById("nav");
   if (nav) {
     nav.innerHTML =
@@ -30,9 +40,9 @@
       '<a href="ainex.html#ainexdev">' + badge("ainexdev", "D") + '<div><b>ainexdev</b><span>My personal portfolio</span></div></a>' +
       '<a href="ainex.html#ainexdigital">' + badge("ainexdigital", "T") + '<div><b>ainexdigital</b><span>Hire a full team: ads, content, SEO</span></div></a>' +
       "</div></div>" +
-      '<a class="mob" href="login.html">Log in</a><a class="mob" href="signup.html">Start free trial</a>' +
+      (me ? '<a class="mob" href="app.html#overview">Go to dashboard</a>' : '<a class="mob" href="login.html">Log in</a><a class="mob" href="signup.html">Start free trial</a>') +
       "</div>" +
-      '<div class="navr"><a class="btn o" href="login.html">Log in</a><a class="btn" href="signup.html">Start free trial</a></div>' +
+      '<div class="navr">' + (me ? meChip : '<a class="btn o" href="login.html">Log in</a><a class="btn" href="signup.html">Start free trial</a>') + '</div>' +
       '<button class="tog" type="button" id="tog" aria-label="Switch between light and dark mode"><svg class="mo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="su" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>' +
       '<button class="burger" type="button" aria-label="Menu" id="burger">☰</button>' +
       '</div><div class="prog" id="prog"></div>';
