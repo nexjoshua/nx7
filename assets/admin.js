@@ -166,7 +166,7 @@ function reqDetail(r) {
   if (r.kind === "plan") return `${esc(PLAN_N[p.plan] || p.plan)}, billed ${esc(p.billing || "monthly")}`;
   if (r.kind === "payment") {
     const amt = p.currency === "PHP" ? "₱" + Number(p.amount || 0).toLocaleString("en-PH") : "$" + (p.amount || 0);
-    return `<b class="pamt">${esc(amt)}</b> via ${esc(p.method === "bank" ? "bank QR" : "GCash")} for ${esc(PLAN_N[p.plan] || p.plan)} (${esc(p.billing || "monthly")})<br>Ref <b>${esc(p.ref || "—")}</b> · paid ${esc(p.paid_on || "—")}${p.payer ? " · from " + esc(p.payer) : ""}${r.status === "rejected" ? " · <b>rejected</b>" : ""}`;
+    return `<b class="pamt">${esc(amt)}</b> via ${esc(({ bank: "BPI QR", gcash: "GCash", card: "card", paymaya: "Maya", qrph: "QR Ph" })[p.method] || p.method || "QR")}${p.auto ? " (PayMongo, automatic)" : ""} for ${esc(PLAN_N[p.plan] || p.plan)} (${esc(p.billing || "monthly")})<br>Ref <b>${esc(p.ref || "—")}</b> · paid ${esc(p.paid_on || "—")}${p.payer ? " · from " + esc(p.payer) : ""}${r.status === "rejected" ? " · <b>rejected</b>" : ""}`;
   }
   if (r.kind === "golive") return "Ready for you to check their bot and switch it on";
   if (r.kind === "delete") return "Delete their account and data, then confirm by email";
