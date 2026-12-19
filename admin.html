@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · nx7</title>
+<meta name="claude:search" content="Admin dashboard for nx7, an AI chatbot service: sign-up and revenue numbers, a searchable client list with a detail panel to change plans, extend trials, switch channels and the AI on or off, client requests to handle, and a login history. Black and white sidebar layout with light and dark modes.">
+<meta name="description" content="nx7 admin dashboard.">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="nx7">
+<meta property="og:image" content="assets/img/nx7-chrome.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<meta name="robots" content="noindex">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script>try{var t=localStorage.getItem("nx7-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="admin" class="appb admb">
+<script src="assets/chrome.js"></script>
+<!--ld--><div id="nxld" aria-hidden="true"><div class="nxld-in"><svg class="nxld-mk" viewBox="6 18 184 180"><circle class="d" cx="38" cy="52" r="24" pathLength="1"/><line class="d l1" x1="62" y1="52" x2="156" y2="52" pathLength="1"/><line class="d l2" x1="156" y1="52" x2="78" y2="164" pathLength="1"/><circle class="b b1" cx="156" cy="52" r="30"/><circle class="b b2" cx="78" cy="164" r="30"/></svg><b class="nxld-wm">nx7</b><i class="nxld-bar"><i></i></i></div></div>
+<style>#nxld{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;background:#fff;color:#0b0b14;transition:opacity .5s,visibility 0s .5s}:root[data-theme=dark] #nxld{background:#07070c;color:#fff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #nxld{background:#07070c;color:#fff}}#nxld.out{opacity:0;visibility:hidden}#nxld.out .nxld-in{transform:scale(1.06);opacity:0}.nxld-in{display:grid;justify-items:center;gap:16px;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .4s}.nxld-mk{width:76px;height:76px;overflow:visible}.nxld-mk .d{fill:none;stroke:currentColor;stroke-width:12;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:nxd .55s cubic-bezier(.6,0,.2,1) forwards}.nxld-mk .l1{animation-delay:.35s}.nxld-mk .l2{animation-delay:.6s}.nxld-mk .b{fill:currentColor;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:nxb .45s cubic-bezier(.34,1.56,.64,1) forwards}.nxld-mk .b1{animation-delay:.55s}.nxld-mk .b2{animation-delay:.95s}.nxld-wm{font:800 26px/1 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em;opacity:0;transform:translateY(6px);animation:nxw .5s 1s forwards}.nxld-bar{width:120px;height:2px;border-radius:2px;background:currentColor;opacity:.15;position:relative;overflow:hidden;display:block}.nxld-bar i{position:absolute;inset:0;background:currentColor;transform-origin:left;transform:scaleX(0);animation:nxp 1.6s cubic-bezier(.4,0,.2,1) forwards}#nxld .nxld-bar{opacity:1;background:rgba(127,127,140,.22)}@keyframes nxd{to{stroke-dashoffset:0}}@keyframes nxb{to{transform:scale(1)}}@keyframes nxw{to{opacity:1;transform:none}}@keyframes nxp{to{transform:scaleX(.9)}}@media(prefers-reduced-motion:reduce){.nxld-mk .d,.nxld-mk .b,.nxld-wm,.nxld-bar i{animation-duration:.01s;animation-delay:0s}}</style>
+<script>(function(){var el=document.getElementById("nxld"),k="nx7_loaded";try{if(sessionStorage.getItem(k)){el.remove();return}sessionStorage.setItem(k,"1")}catch(e){}var t0=Date.now(),done=false;function hide(){if(done)return;done=true;var w=Math.max(0,1300-(Date.now()-t0));setTimeout(function(){var b=el.querySelector(".nxld-bar i");if(b){b.style.transition="transform .25s";b.style.transform="scaleX(1)"}setTimeout(function(){el.classList.add("out");setTimeout(function(){el.remove()},600)},250)},w)}addEventListener("load",hide);setTimeout(hide,5000)})();</script><!--/ld-->
+<div class="app" id="app">
+ <aside class="side" id="side">
+  <a class="logo" href="index.html" id="appLogo">nx7</a>
+  <span class="adm-tag">Admin</span>
+  <a class="it" href="#overview"><i class="fa-solid fa-gauge-high"></i>Overview</a>
+  <a class="it" href="#clients"><i class="fa-solid fa-users"></i>Clients<em class="cnt" id="cntClients"></em></a>
+  <a class="it" href="#requests"><i class="fa-solid fa-inbox"></i>Requests<em class="cnt hot" id="cntReqs"></em></a>
+  <a class="it" href="#logins"><i class="fa-solid fa-right-to-bracket"></i>Logins</a>
+  <a class="it" href="app.html"><i class="fa-solid fa-table-columns"></i>Client dashboard</a>
+  <div class="me"><span class="ph0" id="meAva"></span><div style="min-width:0"><b id="meName">…</b><small id="meMail"></small></div><button type="button" id="signOut" aria-label="Sign out" title="Sign out"><i class="fa-solid fa-arrow-right-from-bracket"></i></button></div>
+ </aside>
+ <main class="mainp">
+  <div class="topb">
+   <button class="tog mtop" type="button" id="menuBtn" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+   <h1 id="vTitle">Overview</h1>
+   <button class="btn ghost sm" type="button" id="refresh" aria-label="Refresh"><i class="fa-solid fa-rotate-right"></i><span>Refresh</span></button>
+   <button class="tog" type="button" id="tog" aria-label="Switch between light and dark mode"><svg class="mo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="su" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="demo-bar" id="demoBar" hidden><i class="fa-solid fa-flask"></i><span><b>Demo mode.</b> These are sample clients. Your real clients appear here once Supabase is connected and you're signed in as an admin.</span></div>
+
+  <section class="view" id="v-noaccess" hidden>
+   <div class="cardx noacc"><i class="fa-solid fa-lock"></i><h2>Admins only</h2><p class="m2">You're signed in as <b id="naMail"></b>, which isn't on the admin list.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="app.html">Go to my dashboard</a><button class="btn o" type="button" id="naOut">Sign in with another account</button></div></div>
+  </section>
+
+  <section class="view" id="v-overview">
+   <div class="g4 kpis" id="kpis"></div>
+   <div class="g2 adm-g">
+    <div class="cardx"><div class="ch-h"><h3>Sign-ups and logins</h3><span class="m2">Last 30 days</span></div><div class="bars" id="chart"></div><div class="lgd"><span><i class="s"></i>Sign-ups</span><span><i class="l"></i>Logins</span></div></div>
+    <div class="cardx"><h3>Needs your attention</h3><ul class="att" id="attention"></ul></div>
+   </div>
+   <div class="cardx"><div class="ch-h"><h3>Newest clients</h3><a class="lnk" href="#clients">See all <i class="fa-solid fa-arrow-right"></i></a></div><div id="newest"></div></div>
+  </section>
+
+  <section class="view" id="v-clients" hidden>
+   <div class="tools-bar">
+    <label class="srch"><i class="fa-solid fa-magnifying-glass"></i><input id="q" type="search" placeholder="Search name, email or business" aria-label="Search clients"></label>
+    <select id="fPlan" aria-label="Filter by plan"><option value="">All plans</option><option value="trial">Trial</option><option value="ended">Trial ended</option><option value="paid">Paying</option><option value="starter">Starter</option><option value="growth">Growth</option><option value="pro">Pro</option><option value="paused">Paused</option></select>
+    <select id="fSort" aria-label="Sort clients"><option value="new">Newest first</option><option value="seen">Last seen</option><option value="replies">Most AI replies</option><option value="ending">Trial ending soonest</option></select>
+    <button class="btn ghost sm" type="button" id="csvBtn"><i class="fa-solid fa-download"></i>Export CSV</button>
+   </div>
+   <div class="cardx tbl-wrap"><table class="tbl" id="cTable"><thead><tr><th>Client</th><th>Plan</th><th>Channels</th><th>AI</th><th>Replies this month</th><th>Last seen</th><th>Joined</th></tr></thead><tbody></tbody></table><p class="aempty" id="cEmpty" hidden>No clients match.</p></div>
+  </section>
+
+  <section class="view" id="v-requests" hidden>
+   <div class="seg" role="tablist" id="rSeg"><button type="button" data-s="open" aria-selected="true">Open</button><button type="button" data-s="done" aria-selected="false">Done</button><button type="button" data-s="all" aria-selected="false">All</button></div>
+   <div class="cardx" id="rList"></div>
+  </section>
+
+  <section class="view" id="v-logins" hidden>
+   <div class="cardx tbl-wrap"><table class="tbl" id="lTable"><thead><tr><th>When</th><th>Client</th><th>Signed in with</th><th>Device</th></tr></thead><tbody></tbody></table><p class="aempty" id="lEmpty" hidden>No logins yet.</p></div>
+  </section>
+ </main>
+
+ <div class="dw-back" id="dwBack" hidden></div>
+ <aside class="drawer" id="drawer" aria-label="Client details" hidden>
+  <div class="dw-h"><span class="ph0" id="dAva"></span><div style="min-width:0"><b id="dName"></b><small id="dMail"></small></div><button type="button" class="tog" id="dClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="dw-b">
+   <div class="dfacts" id="dFacts"></div>
+   <div class="dsec"><h4>Plan</h4>
+    <div class="frow2"><select id="dPlan" aria-label="Plan"><option value="trial">Free trial</option><option value="starter">Starter · $19</option><option value="growth">Growth · $39</option><option value="pro">Pro · $79</option><option value="paused">Paused</option></select><button class="btn sm" type="button" id="dPlanSave">Save plan</button></div>
+    <div class="frow2"><span class="m2" id="dTrial"></span><button class="btn ghost sm" type="button" id="dExtend"><i class="fa-solid fa-plus"></i>7 trial days</button></div>
+   </div>
+   <div class="dsec"><h4>AI replies</h4><label class="tsw"><input type="checkbox" id="dBot"><span></span><b id="dBotTxt">On</b></label><p class="m2 sm2">Turn off to stop this client's AI from replying on every channel, without changing their plan.</p></div>
+   <div class="dsec"><h4>Connected channels</h4><p class="m2 sm2">Switch on once you've connected the channel for them. It shows as Connected in their dashboard.</p><div class="chs2" id="dCh"></div></div>
+   <div class="dsec"><h4>Private notes</h4><textarea id="dNotes" rows="3" placeholder="Only you can see this"></textarea><button class="btn ghost sm" type="button" id="dNotesSave">Save notes</button></div>
+   <div class="dsec"><h4>What their bot knows</h4><div id="dBotInfo"></div></div>
+   <div class="dsec"><h4>Their requests</h4><div id="dReqs"></div></div>
+   <div class="dsec dact"><button class="btn ghost sm" type="button" id="dCopyId"><i class="fa-solid fa-copy"></i>Copy client ID</button><a class="btn ghost sm" id="dEmail" href="#"><i class="fa-solid fa-envelope"></i>Email client</a></div>
+  </div>
+ </aside>
+
+ <nav class="btab" aria-label="Admin">
+  <a href="#overview"><i class="fa-solid fa-gauge-high"></i><span>Overview</span></a>
+  <a href="#clients"><i class="fa-solid fa-users"></i><span>Clients</span></a>
+  <a href="#requests"><i class="fa-solid fa-inbox"></i><span>Requests</span></a>
+  <a href="#logins"><i class="fa-solid fa-right-to-bracket"></i><span>Logins</span></a>
+ </nav>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/auth.js"></script>
+<script src="assets/site.js"></script>
+<script src="assets/admin.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
