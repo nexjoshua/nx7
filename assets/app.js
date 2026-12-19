@@ -255,12 +255,14 @@ function renderLeads() {
 // Prices in pesos for QR payments (monthly). Yearly = 10 months. 0 = not set yet, so the USD price shows.
 const PAY = {
   php: { starter: 0, growth: 0, pro: 0 },
-  card: false,          // true once PayMongo is connected (Supabase function nx7-checkout): card, GCash and Maya checkout that turns the plan on by itself
+  card: false,          // true once PayMongo is connected (Supabase function nx7-checkout): checkout that turns the plan on by itself
+  cardLabel: "Pay instantly with QR Ph", cardSub: "Secure checkout by PayMongo. Any bank or e-wallet app. Your plan turns on by itself.",
   methods: [
     { id: "gcash", n: "GCash", ic: "fa-solid fa-wallet", qr: "assets/img/pay-gcash.png", name: "Joshua M.", tip: "Scan with GCash, Maya or any bank app",
       emv: "00020101021127830012com.p2pqrpay0111GXCHPHM2XXX02089996440303152170200000006560417DWQM4TK3JDO7JOQYB5204601653036085802PH5909JO***A M.6014San Roque (Pob6104123463041F07" },
     { id: "bank", n: "BPI", ic: "fa-solid fa-building-columns", qr: "assets/img/pay-bank.png", name: "Joshua Mendoza", tip: "Scan with any bank or e-wallet app (InstaPay QR Ph)",
-      emv: "00020101021127610012com.p2pqrpay0111BOPIPHMMXXX0208999644030414000040595086315204601653036085802PH5906Joshua6011Makati City6304A20E" }
+      emv: "00020101021127610012com.p2pqrpay0111BOPIPHMMXXX0208999644030414000040595086315204601653036085802PH5906Joshua6011Makati City6304A20E" },
+    { id: "wise", n: "Wise", ic: "fa-solid fa-globe", wise: true, link: "https://wise.com/pay/me/joshuam4970", tag: "@joshuam4970", name: "Joshua Mendoza", tip: "Pay from anywhere, in your own currency" }
   ]
 };
 /* QR Ph with the amount filled in: same account, plus the amount (tag 54), new checksum */
@@ -297,6 +299,7 @@ const whole = c => c === "PHP" || c === "JPY";
 const money = (v, c) => new Intl.NumberFormat("en", { style: "currency", currency: c, maximumFractionDigits: whole(c) ? 0 : 2, minimumFractionDigits: whole(c) || Number.isInteger(v) ? 0 : 2 }).format(v);
 const conv = (usd, c) => { const r = rate(c); if (!r) return null; const v = usd * r; return whole(c) ? Math.ceil(v) : Math.ceil(v * 100) / 100; };
 const peso = n => "₱" + Number(n).toLocaleString("en-PH");
+const priceFor = (S) => S.m && S.m.wise ? { txt: "$" + (S.yr ? S.p.m * 10 : S.p.m), amt: S.yr ? S.p.m * 10 : S.p.m, cur: "USD", usd: S.yr ? S.p.m * 10 : S.p.m } : priceOf(S.p, S.yr);
 const priceOf = (p, yr) => {
   const usd = yr ? p.m * 10 : p.m, fixed = PAY.php[p.id] ? (yr ? PAY.php[p.id] * 10 : PAY.php[p.id]) : 0, php = fixed || conv(usd, "PHP");
   return php ? { txt: peso(php), amt: php, cur: "PHP", usd, approx: !fixed } : { txt: "$" + usd, amt: usd, cur: "USD", usd };
@@ -328,7 +331,7 @@ document.addEventListener("change", e => { if (e.target.id === "curSel") { showC
 $("#aPlans").addEventListener("click", e => { const b = e.target.closest("[data-plan]"); if (!b || b.disabled) return; openPay(PLANS.find(x => x.id === b.dataset.plan)); });
 
 function openPay(p) {
-  payState = { p, yr: yearly, m: PAY.methods[0], step: 1, last: document.activeElement, amtQr: priceOf(p, yearly).cur === "PHP" };
+  payState = { p, yr: yearly, m: PAY.methods.find(x => x.id === (/Manila/.test((Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || "") ? "gcash" : "wise")) || PAY.methods[0], step: 1, last: document.activeElement, amtQr: priceOf(p, yearly).cur === "PHP" };
   $("#payBk").hidden = false; $("#pay").hidden = false; requestAnimationFrame(() => { $("#payBk").classList.add("on"); $("#pay").classList.add("on"); });
   document.body.style.overflow = "hidden"; payRender();
 }
@@ -338,23 +341,26 @@ function closePay() {
   if (payState && payState.last) payState.last.focus(); payState = null;
 }
 function payRender() {
-  const S = payState, pr = priceOf(S.p, S.yr), m = S.m, body = $("#payBody");
-  const head = `<div class="pay-hd"><span class="pay-kick">${S.p.n} · ${S.yr ? "yearly" : "monthly"}</span><h3 id="payT">${S.step === 3 ? "Payment sent for checking" : "Pay with QR"}</h3></div>`;
+  const S = payState, pr = priceFor(S), m = S.m, body = $("#payBody");
+  const head = `<div class="pay-hd"><span class="pay-kick">${S.p.n} · ${S.yr ? "yearly" : "monthly"}</span><h3 id="payT">${S.step === 3 ? "Payment sent for checking" : m.wise ? "Pay with Wise" : "Pay with QR"}</h3></div>`;
   if (S.step === 1) {
-    body.innerHTML = head + `<div class="pay-amt"><small>Amount to pay</small><b>${pr.txt}</b>${pr.cur === "USD" ? "<span>Send the peso amount at today's rate, or reply to our email for the exact amount.</span>" : pr.approx ? `<span>= $${pr.usd} USD at today's rate ($1 = ₱${rate("PHP").toFixed(2)}). Please pay exactly ${pr.txt}.</span>` : ""}<button type="button" class="lnk2" id="payCopy"><i class="fa-regular fa-copy"></i> Copy amount</button></div>
-      ${PAY.card ? `<button type="button" class="btn pay-card" id="payCard"><i class="fa-solid fa-credit-card"></i> Pay by card, GCash or Maya</button><small class="pay-sub">Secure checkout by PayMongo. Your plan turns on by itself.</small><div class="ordiv">or scan our QR, no fees</div>` : ""}
+    body.innerHTML = head + `<div class="pay-amt"><small>Amount to pay</small><b>${pr.txt}${m.wise ? " USD" : ""}</b>${m.wise ? "<span>Wise shows this in your own currency and converts it for you.</span>" : pr.cur === "USD" ? "<span>Send the peso amount at today's rate, or reply to our email for the exact amount.</span>" : pr.approx ? `<span>= $${pr.usd} USD at today's rate ($1 = ₱${rate("PHP").toFixed(2)}). Please pay exactly ${pr.txt}.</span>` : ""}<button type="button" class="lnk2" id="payCopy"><i class="fa-regular fa-copy"></i> Copy amount</button></div>
+      ${PAY.card ? `<button type="button" class="btn pay-card" id="payCard"><i class="fa-solid fa-bolt"></i> ${PAY.cardLabel}</button><small class="pay-sub">${PAY.cardSub}</small><div class="ordiv">or pay us directly, we confirm within hours</div>` : ""}
       <div class="pay-seg" role="tablist">${PAY.methods.map(x => `<button type="button" role="tab" data-m="${x.id}" aria-selected="${x === m}"><i class="${x.ic}"></i>${x.n}</button>`).join("")}</div>
-      <div class="pay-qr">${S.amtQr ? `<canvas id="payCv" role="img" aria-label="${m.n} QR code with ${pr.txt} filled in"></canvas><span class="pay-tag"><i class="fa-solid fa-check"></i> ${pr.txt} already filled in</span>` : `<img src="${m.qr}" alt="${m.n} QR code for paying nx7" id="payImg">`}
+      ${m.wise ? `<div class="pay-qr pay-wise"><span class="pay-wl"><i class="fa-solid fa-globe"></i></span><b>${esc(m.name)} · Wise</b><small>${m.tip}. No fee from us.</small>
+        <a class="btn" href="${m.link}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Pay ${pr.txt} with Wise</a><small>Already on Wise? Send to <b>${m.tag}</b></small></div>
+      <ol class="pay-steps"><li>Tap <b>Pay with Wise</b>. It opens Wise in a new tab.</li><li>Enter <b>${pr.txt} USD</b> (Wise shows it in your currency) and pay by card or bank.</li><li>Copy the transfer ID from your Wise receipt.</li><li>Come back here and tap <b>I've paid</b>.</li></ol>` : ""}
+      ${m.wise ? "" : `      <div class="pay-qr">${S.amtQr ? `<canvas id="payCv" role="img" aria-label="${m.n} QR code with ${pr.txt} filled in"></canvas><span class="pay-tag"><i class="fa-solid fa-check"></i> ${pr.txt} already filled in</span>` : `<img src="${m.qr}" alt="${m.n} QR code for paying nx7" id="payImg">`}
         <b>${esc(m.name)} · ${m.n}</b><small>${m.tip}</small>
         <div class="pay-links"><button type="button" class="lnk2" id="paySave"><i class="fa-solid fa-download"></i> Save QR image</button>${pr.cur === "PHP" ? `<button type="button" class="lnk2" id="payPlain">${S.amtQr ? "Use the plain QR" : "Use the QR with the amount"}</button>` : ""}</div></div>
-      <ol class="pay-steps"><li>Open GCash, Maya or your bank app and tap <b>Scan QR</b> or <b>Pay QR</b>.</li><li>Scan this code. On your phone? Tap <b>Save QR image</b>, then choose <b>Upload QR</b> in your app.</li><li>${S.amtQr ? `Check that it says <b>${pr.txt}</b>, then pay.` : `Enter exactly <b>${pr.txt}</b> and pay.`}</li><li>Come back here and tap <b>I've paid</b>.</li></ol>
+      <ol class="pay-steps"><li>Open GCash, Maya or your bank app and tap <b>Scan QR</b> or <b>Pay QR</b>.</li><li>Scan this code. On your phone? Tap <b>Save QR image</b>, then choose <b>Upload QR</b> in your app.</li><li>${S.amtQr ? `Check that it says <b>${pr.txt}</b>, then pay.` : `Enter exactly <b>${pr.txt}</b> and pay.`}</li><li>Come back here and tap <b>I've paid</b>.</li></ol>`}
       <button type="button" class="btn pay-go" id="payNext">I've paid</button>`;
-    if (S.amtQr) drawQr($("#payCv"), emvWithAmount(m.emv, pr.amt)).catch(() => { S.amtQr = false; payRender(); });
+    if (S.amtQr && !m.wise) drawQr($("#payCv"), emvWithAmount(m.emv, pr.amt)).catch(() => { S.amtQr = false; payRender(); });
   } else if (S.step === 2) {
     const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     body.innerHTML = head + `<form class="frm pay-f" id="payForm" novalidate>
       <p class="m2" style="margin:0">Tell us about your ${pr.txt} ${m.n} payment so we can find it.</p>
-      <label>Reference number <small>(from your receipt)</small><input id="payRef" required maxlength="60" autocomplete="off" placeholder="e.g. 9012 345 678901"></label>
+      <label>${m.wise ? "Wise transfer ID" : "Reference number"} <small>(from your receipt)</small><input id="payRef" required maxlength="60" autocomplete="off" placeholder="e.g. 9012 345 678901"></label>
       <div class="frow"><label>Date paid<input id="payDate" type="date" value="${today}" max="${today}" required></label><label>Paid from <small>(name on the account)</small><input id="payWho" maxlength="80" placeholder="${esc(user.name || "")}"></label></div>
       <label>Screenshot of the receipt <small>(recommended)</small><input id="payFile" type="file" accept="image/*"></label>
       <p class="pay-err" id="payErr" role="alert" hidden></p>
@@ -377,7 +383,7 @@ $("#pay").addEventListener("click", e => {
     a.href = S.amtQr && $("#payCv") ? $("#payCv").toDataURL("image/png") : S.m.qr; document.body.appendChild(a); a.click(); a.remove(); toast("QR saved. Open your app and choose Upload QR."); return;
   }
   if (e.target.closest("#payCard")) return cardCheckout(e.target.closest("#payCard"));
-  if (e.target.closest("#payCopy")) { const pr = priceOf(S.p, S.yr); navigator.clipboard && navigator.clipboard.writeText(String(pr.amt)).then(() => toast("Amount copied: " + pr.amt), () => {}); }
+  if (e.target.closest("#payCopy")) { const pr = priceFor(S); navigator.clipboard && navigator.clipboard.writeText(String(pr.amt)).then(() => toast("Amount copied: " + pr.amt), () => {}); }
 });
 $("#payBk").addEventListener("click", closePay);
 async function cardCheckout(btn) {
@@ -387,7 +393,7 @@ async function cardCheckout(btn) {
     const { data, error } = await sb.functions.invoke("nx7-checkout", { body: { plan: S.p.id, billing: S.yr ? "yearly" : "monthly" } });
     if (error || !data || !data.url) throw error || new Error("no url");
     location.href = data.url;
-  } catch (e) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-credit-card"></i> Pay by card, GCash or Maya'; toast("Card checkout isn't available right now. Please use the QR below."); }
+  } catch (e) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-bolt"></i> ' + PAY.cardLabel; toast("Instant checkout isn't available right now. Please use the QR below."); }
 }
 /* back from PayMongo: wait for the plan to switch on */
 async function afterCheckout() {
@@ -410,7 +416,7 @@ $("#pay").addEventListener("submit", async e => {
   if (ref.length < 4) { $("#payRef").focus(); return fail("Add the reference number from your receipt."); }
   if (file && file.size > 5 * 1048576) return fail("That screenshot is over 5 MB. Try a smaller one.");
   err.hidden = true; $("#paySend").disabled = true; $("#paySend").textContent = "Sending…";
-  const pr = priceOf(S.p, S.yr);
+  const pr = priceFor(S);
   const payload = { plan: S.p.id, billing: S.yr ? "yearly" : "monthly", method: S.m.id, amount: pr.amt, currency: pr.cur, usd: pr.usd, fx: pr.cur === "PHP" && pr.approx ? +rate("PHP").toFixed(4) : null, ref, paid_on: date, payer: $("#payWho").value.trim() || null, proof: null };
   if (file && live) {
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
