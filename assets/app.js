@@ -19,6 +19,28 @@ const SAMPLE_BOT = {
 };
 const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3200); };
 
+
+/* ---------- visit tracking + admin shortcut ---------- */
+function device() {
+  const ua = navigator.userAgent;
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "Other";
+  const br = /Edg\//.test(ua) ? "Edge" : /FBAN|FBAV|Instagram/.test(ua) ? "In-app browser" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  return os + " · " + br;
+}
+function trackVisit() {
+  if (!live) return;
+  try { if (sessionStorage.getItem("nx7_touched")) return; sessionStorage.setItem("nx7_touched", "1"); } catch (e) {}
+  sb.rpc("nx7_touch", { p_provider: user.provider || null, p_device: device(), p_avatar: user.avatar || null }).then(() => {}, () => {});
+}
+async function adminLink() {
+  let ok = !live;
+  if (live) { try { const { data } = await sb.rpc("nx7_is_admin"); ok = data === true; } catch (e) {} }
+  if (!ok || $("#adminLink")) return;
+  const a = document.createElement("a"); a.className = "it"; a.id = "adminLink"; a.href = "admin.html";
+  a.innerHTML = '<i class="fa-solid fa-user-shield"></i>Admin';
+  $("#side .me").before(a);
+}
+
 /* ---------- data layer ---------- */
 let user, acct, bot, reqs = [];
 const A = window.NX7Auth, sb = A.client, live = A.live;
@@ -94,7 +116,7 @@ function steps() {
 }
 function renderPill() {
   const pill = $("#planPill span");
-  pill.textContent = acct.plan === "trial" ? `Free trial · ${daysLeft()} days left` : `${planName()} plan`;
+  pill.textContent = acct.bot_on === false ? "AI paused by the nx7 team" : acct.plan === "trial" ? `Free trial · ${daysLeft()} days left` : `${planName()} plan`;
 }
 function renderOverview() {
   renderPill();
@@ -260,6 +282,8 @@ $("#delBtn").addEventListener("click", async () => { if (await db.addReq("delete
   $("#appLogo").innerHTML = (window.NX7_LOGO || "") + "nx7";
   user = await A.getUser();
   if (!user) { location.replace("login.html"); return; }
+  // came from the admin page before signing in? go back there
+  try { const nx = sessionStorage.getItem("nx7_next"); if (nx) { sessionStorage.removeItem("nx7_next"); if (/^[a-z-]+\.html$/.test(nx)) { location.replace(nx); return; } } } catch (e) {}
   $("#demoBar").hidden = live;
   $("#meName").textContent = user.name; $("#meMail").textContent = user.email;
   { const h = new Date().getHours(), first = String(user.name || "").split(" ")[0]; $("#hello").textContent = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (first && first !== "…" ? ", " + first : ""); }
@@ -271,6 +295,7 @@ $("#delBtn").addEventListener("click", async () => { if (await db.addReq("delete
   catch (e) { toast("Couldn't load your data. Check the Supabase setup."); acct = { plan: "trial", trial_ends_at: new Date(Date.now() + 14 * DAY).toISOString(), channels: {} }; bot = { faqs: [], meta: {} }; reqs = []; }
   bot.meta = bot.meta || {};
   fillForm(); tcReset(); renderPill();
+  trackVisit(); adminLink();
   show(location.hash.slice(1) || "overview");
 })();
 }
