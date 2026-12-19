@@ -1134,3 +1134,65 @@ footer .bot a{display:inline;padding:0}footer .bot a:hover{text-decoration:under
 @media (max-width:700px){.studio-cta{flex-wrap:wrap;gap:14px}.sc-go{margin-left:0;width:100%;justify-content:center}}
 @media(max-width:1100px){.tw{grid-template-columns:minmax(0,1fr)}}
 .frm{grid-template-columns:minmax(0,1fr)}
+
+/* ===== Home: Bot Studio showcase ===== */
+.studio-sec{position:relative;overflow:hidden;padding:96px 0;color:#fff;background:radial-gradient(90% 70% at 75% 40%,#1b1b26 0%,#0a0a10 55%,#050508 100%)}
+.studio-sec::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.13) 1px,transparent 1.5px) 0 0/22px 22px;mask:radial-gradient(70% 70% at 70% 45%,#000,transparent);pointer-events:none}
+.ss{display:grid;gap:40px;position:relative}
+.ss-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:end}
+.ss-tag{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#fff}
+.studio-sec h2{text-align:left;margin-top:16px;color:#fff}
+.ss-gt{background:linear-gradient(100deg,#fff,#8a8a9c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.studio-sec .lede{color:rgba(255,255,255,.7);margin:16px 0 22px}
+.ss-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ss-steps li{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px;border:1px solid transparent;cursor:pointer;transition:background .3s,border-color .3s,transform .3s}
+.ss-steps li:hover{background:rgba(255,255,255,.05)}
+.ss-steps li{border-color:rgba(255,255,255,.08)}
+.ss-steps li.on{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3);transform:translateY(-3px)}
+.ss-steps li>i{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:15px;border:1px dashed rgba(255,255,255,.3);color:rgba(255,255,255,.75);transition:all .4s}
+.ss-steps li.on>i{border-style:solid;border-color:#fff;color:#fff}
+.ss-steps li.done>i{background:linear-gradient(160deg,#fff,#bdbdc8);color:#0b0b14;border:0;box-shadow:0 0 18px rgba(255,255,255,.35)}
+.ss-steps b{display:block;font-size:15px}.ss-steps small{display:block;color:rgba(255,255,255,.55);font-size:13px}
+.ss-steps em{margin-left:auto;width:22px;height:22px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.2)}
+.ss-steps li.done em{background:#fff;border-color:#fff;position:relative}
+.ss-steps li.done em::after{content:"\f00c";font:900 11px "Font Awesome 6 Free";color:#0b0b14;position:absolute;inset:0;display:grid;place-items:center}
+.ss-meter{display:flex;align-items:center;gap:12px;font-size:13px;color:rgba(255,255,255,.6);margin:0 0 24px}
+.ss-meter i{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
+.ss-meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a8a9c,#fff);border-radius:6px;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.ss-meter strong{color:#fff;min-width:38px;text-align:right}
+.ss-cta{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.ss-btn{background:#fff;color:#0b0b14;box-shadow:0 10px 30px -8px rgba(255,255,255,.35)}
+.ss-full{color:rgba(255,255,255,.75);font-weight:600;font-size:14.5px;text-decoration:none;display:inline-flex;gap:8px;align-items:center}.ss-full:hover{color:#fff}
+.ss-full span{font-size:11px}
+.ss-frame{border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#0b0b12;box-shadow:0 40px 100px -30px rgba(0,0,0,.9),0 0 0 6px rgba(255,255,255,.03);transform:perspective(2000px) rotateX(5deg) scale(.97);transform-origin:center top;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.ss-frame:hover,.ss-frame.live{transform:none}
+.ss-bar{display:flex;align-items:center;gap:7px;height:38px;padding:0 14px;background:#15151d;border-bottom:1px solid rgba(255,255,255,.08)}
+.ss-bar span{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.2)}
+.ss-bar em{font-style:normal;margin:0 auto;font-size:12px;color:rgba(255,255,255,.5);padding:3px 14px;border-radius:999px;background:rgba(255,255,255,.06)}
+.ss-view{position:relative;height:min(82vh,720px);min-height:540px;background:#06060a}
+.ss-view iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s}
+.ss-view iframe.in{opacity:1}
+.ss-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left top;transition:opacity .5s,transform 6s ease}
+.ss-frame:hover .ss-poster{transform:scale(1.02)}
+.ss-play{all:unset;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:10px;cursor:pointer;text-align:center;color:#fff}
+.ss-play>.fa-play{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#0b0b14;font-size:26px;padding-left:5px;box-sizing:border-box;box-shadow:0 20px 50px rgba(0,0,0,.6);transition:transform .25s}
+.ss-play:hover>.fa-play{transform:scale(1.08)}
+.ss-ring{position:absolute;top:0;left:50%;width:84px;height:84px;margin-left:-42px;border-radius:50%;border:2px solid rgba(255,255,255,.6);animation:ssRing 2s ease-out infinite}
+@keyframes ssRing{to{transform:scale(1.7);opacity:0}}
+.ss-play b{font-size:17px;padding:8px 16px;border-radius:999px;background:rgba(10,10,16,.72);backdrop-filter:blur(8px)}
+.ss-play small{font-size:13px;color:rgba(255,255,255,.75)}
+.ss-play:focus-visible>.fa-play{outline:3px solid #fff;outline-offset:4px}
+.ss-hint{color:rgba(255,255,255,.5);font-size:13px;text-align:center;margin:12px 0 0}
+.ss-view.loading::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:ssSpin .8s linear infinite}
+@keyframes ssSpin{to{transform:rotate(360deg)}}
+@media (max-width:980px){
+  .ss{gap:28px}.ss-top{grid-template-columns:1fr;gap:28px}
+  .ss-frame{transform:none}
+  .ss-view{height:640px;min-height:0}
+  .ss-steps{grid-template-columns:1fr 1fr}
+  .ss-steps small{display:none}
+  .ss-steps li.on{transform:none}
+  .ss-steps li{padding:8px 10px;gap:10px}.ss-steps li>i{width:32px;height:32px;font-size:13px}.ss-steps b{font-size:14px}
+  .ss-steps em{display:none}
+}
+@media (prefers-reduced-motion:reduce){.ss-ring{display:none}.ss-frame{transform:none}}
