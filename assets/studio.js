@@ -9,6 +9,10 @@ const get = (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
 const set = (o, p, v) => { const ks = p.split("."), last = ks.pop(); ks.reduce((a, k) => (a[k] = a[k] || {}), o)[last] = v; };
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const DAY = 864e5;
+const QS = new URLSearchParams(location.search);
+const GUEST = QS.has("guest");               // try-it mode for visitors: no sign-in, saved in this browser only
+const EMBED = QS.has("embed");               // shown inside the Bot Studio section of the home page
+const toParent = m => { if (EMBED && parent !== window) try { parent.postMessage(Object.assign({ nx7studio: 1 }, m), location.origin); } catch (e) {} };
 const LOGO = '<svg viewBox="6 18 184 180" fill="none" aria-hidden="true"><circle cx="38" cy="52" r="24" stroke="currentColor" stroke-width="12"/><path d="M62 52H156L78 164" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="156" cy="52" r="30" fill="currentColor"/><circle cx="78" cy="164" r="30" fill="currentColor"/></svg>';
 
 const LESSONS = [
@@ -74,6 +78,17 @@ const db = {
   }
 };
 
+if (GUEST) {
+  const GB = { name: "", industry: "", hours: "", location: "", web: "", tone: "friendly", services: "", faqs: [], alert: "", never: "", meta: {} };
+  Object.assign(db, {
+    async account() { return { plan: "trial", trial_ends_at: new Date(Date.now() + 30 * DAY).toISOString(), channels: {} }; },
+    async bot() { return ls.get("nx7_guest_bot") || Object.assign(clone(SAMPLE_BOT), { meta: {}, studio: {} }); },
+    async saveBot(d) { ls.set("nx7_guest_bot", d); await new Promise(r => setTimeout(r, 400)); return true; },
+    async reqs() { return []; },
+    async addReq() { return true; }
+  });
+  void GB;
+}
 function normal(b) {
   b = b || {}; b.faqs = Array.isArray(b.faqs) ? b.faqs : []; b.meta = b.meta || {}; b.tone = b.tone || "friendly";
   ["name", "industry", "hours", "location", "web", "services", "alert", "never"].forEach(k => { if (b[k] == null) b[k] = ""; });
@@ -232,8 +247,8 @@ function createScene(canvas, L) {
     const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false);
     const aspect = r.width / Math.max(1, r.height); cam.aspect = aspect;
     if ((aspect < 1) !== (lastAspect < 1) || !lastAspect) layout(aspect); lastAspect = aspect;
-    const needH = ry + 1.05, needW = rx + .8;
-    cam.position.z = Math.max(needH / tanH, needW / (tanH * aspect)); cam.position.y = -.1; cam.updateProjectionMatrix();
+    const needH = ry + 1.45, needW = rx + .8;
+    cam.position.z = Math.max(needH / tanH, needW / (tanH * aspect)); cam.position.y = -.38; cam.updateProjectionMatrix();
   };
   new ResizeObserver(resize).observe(canvas.parentElement); resize();
 
@@ -342,6 +357,7 @@ function renderMeter(animate) {
   $("#topName").textContent = S.saved.studio.identity.name.trim() ? S.saved.studio.identity.name.trim() + " · " + (S.saved.name || "your business") : "Your AI chatbot";
   scene && scene.setDone(d, pct, animate);
   renderLabels();
+  toParent({ type: "level", pct, done: d });
   const ch = (acct && acct.channels) || {}, on = CHANNELS.filter(c => ch[c.id] === "on").map(c => c.n), pill = $("#livePill");
   const paused = acct && acct.bot_on === false;
   pill.className = "st-live" + (paused ? " off" : on.length ? " on" : "");
@@ -445,8 +461,9 @@ const VIEWS = {
     return head(i, "Go live", pct >= 100 ? `${esc(botName())} is fully trained and ready for real customers.` : `${esc(botName())} is ${pct}% trained. You can go live now, or finish the lessons first for better replies.`) +
       `<div class="st-chs">${CHANNELS.map(c => { const on = ch[c.id] === "on", rq = reqs.some(r => r.kind === "channel" && r.payload && r.payload.channel === c.id);
         return `<div class="st-ch ${on ? "on" : ""}"><span class="ib ${c.c}"><i class="${c.ic}"></i></span><div><b>${c.n}</b><small>${on ? "Live" : rq ? "Requested" : "Not connected"}</small></div></div>`; }).join("")}</div>` +
-      `<ol class="st-steps"><li>Connect at least one channel in <a href="app.html#channels">Channels</a>.</li><li>Ask us to switch ${esc(botName())} on. We check your lessons and go live with you, usually within one working day.</li></ol>` +
-      `<div class="st-acts"><button class="btn" type="button" data-golive ${asked ? "disabled" : ""}>${asked ? '<i class="fa-solid fa-check"></i>Go-live requested' : '<i class="fa-solid fa-rocket"></i>Ask nx7 to go live'}</button><a class="btn o sm" href="app.html#channels">Connect channels</a></div>`;
+      `<ol class="st-steps"><li>Connect at least one channel in ${GUEST ? "your dashboard" : '<a href="app.html#channels">Channels</a>'}.</li><li>Ask us to switch ${esc(botName())} on. We check your lessons and go live with you, usually within one working day.</li></ol>` +
+      (GUEST ? `<div class="st-acts"><a class="btn" href="signup.html" target="_top"><i class="fa-solid fa-rocket"></i>Start free trial to go live</a><a class="btn o sm" href="pricing.html" target="_top">See plans</a></div>` :
+      `<div class="st-acts"><button class="btn" type="button" data-golive ${asked ? "disabled" : ""}>${asked ? '<i class="fa-solid fa-check"></i>Go-live requested' : '<i class="fa-solid fa-rocket"></i>Ask nx7 to go live'}</button><a class="btn o sm" href="app.html#channels">Connect channels</a></div>`);
   }
 };
 
@@ -466,7 +483,8 @@ function renderLesson(anim) {
   renderRail(); renderLabels(); say(TIPS[l.id]());
   if (scene) { scene.focus(S.lesson < 6 ? S.lesson : -1); scene.mode(l.id === "test" ? "listening" : "idle"); scene.speak(700); }
   if (l.id === "test") { const m = $("#msgs"); m.scrollTop = m.scrollHeight; }
-  try { localStorage.setItem("nx7_studio_lesson", String(S.lesson)); } catch (e) {}
+  if (!GUEST) try { localStorage.setItem("nx7_studio_lesson", String(S.lesson)); } catch (e) {}
+  toParent({ type: "lesson", i: S.lesson });
 }
 function go(i) {
   S.lesson = Math.max(0, Math.min(LESSONS.length - 1, i)); renderLesson(true);
@@ -638,9 +656,18 @@ $("#tog").addEventListener("click", () => {
 /* ---------- start ---------- */
 (async function start() {
   $("#stMark").innerHTML = LOGO;
-  user = await A.getUser().catch(() => null);
+  user = GUEST ? { id: "guest", name: "Guest" } : await A.getUser().catch(() => null);
   if (!user) { try { sessionStorage.setItem("nx7_next", "studio.html"); } catch (e) {} location.replace("login.html"); return; }
-  $("#demoBar").hidden = live;
+  $("#demoBar").hidden = live && !GUEST;
+  if (GUEST) {
+    $("#demoBar").innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span><b>Try it free.</b> This preview saves in your browser only. <a href="signup.html" target="_top" style="color:inherit;font-weight:700">Start a free trial</a> to put your bot to work.</span>';
+    const bk = $(".st-back"); bk.href = "signup.html"; bk.target = "_top"; bk.setAttribute("aria-label", "Start free trial"); bk.innerHTML = '<span>Start free trial</span><i class="fa-solid fa-arrow-right"></i>';
+    document.body.classList.add("guest");
+  }
+  if (EMBED) {
+    document.body.classList.add("embed");
+    addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.nx7studio && e.data.type === "go") go(+e.data.i); });
+  }
   const L3 = await load3D();
   if (L3) {
     try { await document.fonts.load('900 64px "Font Awesome 6 Free"'); } catch (e) {}
@@ -660,6 +687,6 @@ $("#tog").addEventListener("click", () => {
   scene && scene.onFrame(placeLabels);
   const expired = acct && acct.plan === "trial" && acct.trial_ends_at && new Date(acct.trial_ends_at) < new Date();
   if (expired) return lockScreen();
-  if (!S.bot.studio.identity.name.trim()) setTimeout(() => { say("Hi! I’m your new nx7 bot. Let’s give me a name!", 5000); scene && scene.speak(1500); }, 700);
+  if (!S.bot.studio.identity.name.trim()) setTimeout(() => { say(GUEST ? "Hi! I’m an nx7 bot. Give me a name and teach me something!" : "Hi! I’m your new nx7 bot. Let’s give me a name!", 5000); scene && scene.speak(1500); }, 700);
 })();
 addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
