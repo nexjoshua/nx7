@@ -247,7 +247,8 @@
   function submitLead(lead) {
     var payload = Object.assign({ source: "nx7-widget" }, lead, { page: location.href, ts: new Date().toISOString() });
     try { var all = JSON.parse(localStorage.getItem("nx7_leads") || "[]"); all.push(payload); localStorage.setItem("nx7_leads", JSON.stringify(all)); } catch (e) {}
-    if (cfg.leadWebhook) fetch(cfg.leadWebhook, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) }).catch(function () {});
+    var hook = cfg.leadWebhook || window.NX7_LEAD_URL;
+    if (hook) fetch(hook, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) }).catch(function () {});
     try { window.dispatchEvent(new CustomEvent("nx7:lead", { detail: payload })); } catch (e) {}
   }
 
@@ -304,6 +305,6 @@
   window.nx7 = {
     __loaded: true, open: open, close: close, toggle: toggle,
     send: function (t) { open(); tab("chat"); send(t); },
-    lead: function (data) { submitLead(Object.assign({ source: "nx7-form" }, data)); return !!cfg.leadWebhook; }
+    lead: function (data) { submitLead(Object.assign({ source: "nx7-form" }, data)); return !!(cfg.leadWebhook || window.NX7_LEAD_URL); }
   };
 })();
