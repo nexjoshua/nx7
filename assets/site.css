@@ -1092,3 +1092,6 @@ footer .bot a{display:inline;padding:0}footer .bot a:hover{text-decoration:under
 }
 @media(max-width:900px){.rq .rb{flex:1 1 calc(100% - 60px)}}
 .demo-bar[hidden],[hidden].demo-bar{display:none!important}
+.mechip{display:inline-flex;align-items:center;gap:10px;padding:5px 16px 5px 5px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;transition:transform .2s,box-shadow .25s}
+.mechip:hover{transform:translateY(-1px);box-shadow:0 10px 24px -12px rgba(10,10,30,.35)}
+.mechip img,.mechip span{width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--deep);color:#fff;display:grid;place-items:center;font-size:13px}
