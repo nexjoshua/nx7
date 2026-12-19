@@ -54,12 +54,19 @@
     if (!f) return;
     f.innerHTML =
       '<div class="wrap">' +
-      '<div><a class="logo" href="index.html">' + LOGO + 'nx7</a><p style="margin:0;max-width:34ch">AI chat agents for Messenger, Instagram, WhatsApp and your website. Part of the Ainex family.</p></div>' +
+      '<div><a class="logo" href="index.html">' + LOGO + 'nx7</a><p style="margin:0;max-width:34ch">AI chat agents for Messenger, Instagram, WhatsApp and your website. Part of the Ainex family.</p>' +
+      '<div class="soc" aria-label="nx7 on social media">' +
+      '<a href="https://www.facebook.com/profile.php?id=61597661765356" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a>' +
+      '<a href="https://www.instagram.com/ainexdev/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><i class="fa-brands fa-instagram"></i></a>' +
+      '<a href="https://www.tiktok.com/@ainexbot" target="_blank" rel="noopener" aria-label="TikTok" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>' +
+      '<a href="https://www.youtube.com/@ainexseven" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube"><i class="fa-brands fa-youtube"></i></a>' +
+      '<a href="https://www.linkedin.com/company/144280990" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>' +
+      '</div></div>' +
       '<div><b>Product</b><a href="features.html">Features</a><a href="integrations.html">Integrations</a><a href="pricing.html">Pricing</a><a href="index.html#film">Watch the demo</a></div>' +
       '<div><b>Solutions</b><a href="solutions.html#hvac">Aircon and HVAC</a><a href="solutions.html#clinic">Clinics</a><a href="solutions.html#salon">Salons and spas</a><a href="solutions.html#shop">Online shops</a></div>' +
       '<div><b>Ainex</b><a href="ainex.html#ainexbot">Ainexbot</a><a href="https://ainexdev.com" target="_blank" rel="noopener">ainexdev (portfolio)</a><a href="ainex.html#ainexdigital">ainexdigital</a></div>' +
       '<div><b>Company</b><a href="work.html">Work by Joshua</a><a href="https://ainexbot.com" target="_blank" rel="noopener">Ainexbot</a><a href="resources.html">Resources</a><a href="resources.html#faq">FAQ</a><a href="resources.html#contact">Contact</a><a href="login.html">Log in</a></div>' +
-      '<div class="bot"><span>© 2026 nx7 by Ainexbot. All rights reserved.</span><span><a href="privacy.html">Privacy</a> · <a href="data-deletion.html">Delete your data</a> · shuakai15@gmail.com</span></div>' +
+      '<div class="bot"><span>© 2026 nx7 by Ainexbot. All rights reserved.</span><span><a href="privacy.html">Privacy</a> · <a href="mailto:shuakai15@gmail.com">shuakai15@gmail.com</a></span></div>' +
       "</div>";
   };
 })();
