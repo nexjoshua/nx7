@@ -9,7 +9,7 @@ const PRICE = { starter: 19, growth: 39, pro: 79 };
 const LIMIT = { trial: 300, starter: 1000, growth: 3000, pro: 10000, paused: 0 };
 const PLAN_N = { trial: "Free trial", starter: "Starter", growth: "Growth", pro: "Pro", paused: "Paused" };
 const CH = [["messenger", "fa-brands fa-facebook-messenger", "Messenger", "c-ms"], ["instagram", "fa-brands fa-instagram", "Instagram", "c-ig"], ["whatsapp", "fa-brands fa-whatsapp", "WhatsApp", "c-wa"], ["website", "fa-solid fa-globe", "Website", "c-wb"]];
-const REQ_N = { channel: "Channel request", plan: "Plan request", golive: "Go-live request", delete: "Delete account" };
+const REQ_N = { channel: "Channel request", plan: "Plan request", golive: "Go-live request", delete: "Delete account", payment: "Payment to check" };
 const VIEWS = { overview: "Overview", clients: "Clients", requests: "Requests", logins: "Logins" };
 const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3200); };
 const monthStart = () => { const d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), 1)).toISOString().slice(0, 10); };
@@ -26,6 +26,7 @@ const daysLeft = a => Math.ceil((Date.parse(a.trial_ends_at) - Date.now()) / DAY
 function status(a) {
   if (a.plan === "paused") return ["Paused", "off"];
   if (a.plan === "trial") { const d = daysLeft(a); return d <= 0 ? ["Trial ended", "warn"] : [`Trial · ${d} day${d === 1 ? "" : "s"} left`, d <= 3 ? "warn" : "trial"]; }
+  if (a.paid_until && Date.parse(a.paid_until) < Date.now()) return [PLAN_N[a.plan] + " · payment due", "warn"];
   return [PLAN_N[a.plan] + " · $" + PRICE[a.plan] + "/mo", "paid"];
 }
 
@@ -49,6 +50,7 @@ function demoData() {
   R.push({ id: 1, user_id: "demo-1", kind: "channel", payload: { channel: "messenger", value: "https://facebook.com/coolproaircon" }, status: "open", created_at: new Date(now - 5 * 3600e3).toISOString() });
   R.push({ id: 2, user_id: "demo-3", kind: "plan", payload: { plan: "growth", billing: "monthly" }, status: "open", created_at: new Date(now - 26 * 3600e3).toISOString() });
   R.push({ id: 3, user_id: "demo-5", kind: "golive", payload: {}, status: "open", created_at: new Date(now - 2 * DAY).toISOString() });
+  R.push({ id: 5, user_id: "demo-1", kind: "payment", payload: { plan: "growth", billing: "monthly", method: "gcash", amount: 1999, currency: "PHP", ref: "9012345678901", paid_on: new Date(now).toISOString().slice(0, 10), payer: "Marco R." }, status: "open", created_at: new Date(now - 40 * 60e3).toISOString() });
   R.push({ id: 4, user_id: "demo-0", kind: "channel", payload: { channel: "instagram", value: "@bloomdental" }, status: "done", created_at: new Date(now - 6 * DAY).toISOString() });
   L.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return { accts: A0, bots: B, usage: U, logins: L, reqs: R };
@@ -162,14 +164,19 @@ function reqDetail(r) {
   const p = r.payload || {};
   if (r.kind === "channel") return `${esc((CH.find(c => c[0] === p.channel) || [0, 0, p.channel])[2])}: ${esc(p.value || "")}`;
   if (r.kind === "plan") return `${esc(PLAN_N[p.plan] || p.plan)}, billed ${esc(p.billing || "monthly")}`;
+  if (r.kind === "payment") {
+    const amt = p.currency === "PHP" ? "₱" + Number(p.amount || 0).toLocaleString("en-PH") : "$" + (p.amount || 0);
+    return `<b class="pamt">${esc(amt)}</b> via ${esc(p.method === "bank" ? "bank QR" : "GCash")} for ${esc(PLAN_N[p.plan] || p.plan)} (${esc(p.billing || "monthly")})<br>Ref <b>${esc(p.ref || "—")}</b> · paid ${esc(p.paid_on || "—")}${p.payer ? " · from " + esc(p.payer) : ""}${r.status === "rejected" ? " · <b>rejected</b>" : ""}`;
+  }
   if (r.kind === "golive") return "Ready for you to check their bot and switch it on";
   if (r.kind === "delete") return "Delete their account and data, then confirm by email";
   return esc(JSON.stringify(p));
 }
 function reqItem(r) {
-  const a = byId(r.user_id), ic = { channel: "plug", plan: "credit-card", golive: "rocket", delete: "trash-can" }[r.kind] || "inbox";
+  const a = byId(r.user_id), ic = { channel: "plug", plan: "credit-card", golive: "rocket", delete: "trash-can", payment: "peso-sign" }[r.kind] || "inbox";
   return `<div class="rq ${r.status === "open" ? "" : "rqd"}"><span class="aic"><i class="fa-solid fa-${ic}"></i></span><div class="rb"><b>${esc(REQ_N[r.kind] || r.kind)}</b><span>${reqDetail(r)}</span><small><button type="button" class="lnk" data-open="${esc(r.user_id)}">${esc(a.name || a.email)}</button> · ${ago(r.created_at)}</small></div>
-    ${r.status === "open" ? `<button type="button" class="btn sm" data-done="${r.id}"><i class="fa-solid fa-check"></i>Mark done</button>` : `<button type="button" class="btn ghost sm" data-reopen="${r.id}">Reopen</button>`}</div>`;
+    ${r.kind === "payment" && r.status === "open" ? `<div class="pacts">${r.payload && r.payload.proof ? `<button type="button" class="btn ghost sm" data-proof="${r.id}"><i class="fa-regular fa-image"></i>Screenshot</button>` : ""}<button type="button" class="btn ghost sm" data-reject="${r.id}">Reject</button><button type="button" class="btn sm" data-approve="${r.id}"><i class="fa-solid fa-check"></i>Approve</button></div>`
+      : r.status === "open" ? `<button type="button" class="btn sm" data-done="${r.id}"><i class="fa-solid fa-check"></i>Mark done</button>` : `<button type="button" class="btn ghost sm" data-reopen="${r.id}">Reopen</button>`}</div>`;
 }
 function renderLogins() {
   $("#lTable tbody").innerHTML = logins.map(l => { const a = byId(l.user_id);
@@ -186,7 +193,7 @@ function openClient(id) {
   const av = $("#dAva"); av.outerHTML = avatar(a).replace('class="av"', 'class="av" id="dAva"');
   $("#dName").textContent = a.name || "No name"; $("#dMail").textContent = [a.email, a.phone].filter(Boolean).join(" · ");
   const u = usage[a.user_id] || 0, lim = LIMIT[a.plan] || 0;
-  $("#dFacts").innerHTML = [["Joined", dateS(a.created_at)], ["Last seen", ago(a.last_seen)], ["Logins", a.login_count || 0], ["Signs in with", ({ facebook: "Facebook", google: "Google", email: "Email", phone: "Phone" })[a.provider] || "—"], ["AI replies this month", u.toLocaleString() + (lim ? " of " + lim.toLocaleString() : "")], ["Status", status(a)[0]]].map(f => `<div><small>${f[0]}</small><b>${esc(f[1])}</b></div>`).join("");
+  $("#dFacts").innerHTML = [["Joined", dateS(a.created_at)], ["Last seen", ago(a.last_seen)], ["Logins", a.login_count || 0], ["Signs in with", ({ facebook: "Facebook", google: "Google", email: "Email", phone: "Phone" })[a.provider] || "—"], ["AI replies this month", u.toLocaleString() + (lim ? " of " + lim.toLocaleString() : "")], ["Status", status(a)[0]], ["Paid until", a.paid_until ? dateS(a.paid_until) : "—"]].map(f => `<div><small>${f[0]}</small><b>${esc(f[1])}</b></div>`).join("");
   $("#dPlan").value = a.plan;
   $("#dTrial").textContent = a.plan === "trial" ? (daysLeft(a) > 0 ? `Trial ends ${dateS(a.trial_ends_at)}` : `Trial ended ${dateS(a.trial_ends_at)}`) : `Trial date: ${dateS(a.trial_ends_at)}`;
   $("#dBot").checked = a.bot_on !== false; $("#dBotTxt").textContent = a.bot_on !== false ? "On" : "Off";
@@ -233,8 +240,30 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && cur) close
 document.addEventListener("click", async e => {
   const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); openClient(o.dataset.open); return; }
   const d = e.target.closest("[data-done]"); if (d) { if (await setReq(+d.dataset.done, "done")) { toast("Marked as done."); refreshViews(); } return; }
-  const r = e.target.closest("[data-reopen]"); if (r) { if (await setReq(+r.dataset.reopen, "open")) { toast("Reopened."); refreshViews(); } }
+  const r = e.target.closest("[data-reopen]"); if (r) { if (await setReq(+r.dataset.reopen, "open")) { toast("Reopened."); refreshViews(); } return; }
+  const ap = e.target.closest("[data-approve]"); if (ap) return approvePay(+ap.dataset.approve, ap);
+  const rj = e.target.closest("[data-reject]"); if (rj) { if (confirm("Reject this payment? The client will see that we couldn't match it.") && await setReq(+rj.dataset.reject, "rejected")) { toast("Payment rejected."); refreshViews(); } return; }
+  const pf = e.target.closest("[data-proof]"); if (pf) return showProof(+pf.dataset.proof);
 });
+/* payments: check your GCash or bank app for the reference number, then approve */
+async function approvePay(id, btn) {
+  const r = reqs.find(x => x.id === id); if (!r) return;
+  const p = r.payload || {}, a = byId(r.user_id);
+  if (!confirm(`Approve ${PLAN_N[p.plan] || p.plan} (${p.billing || "monthly"}) for ${a.name || a.email}?\n\nCheck that reference ${p.ref} arrived in your GCash or bank first.`)) return;
+  btn.disabled = true;
+  const base = Math.max(Date.now(), Date.parse(a.paid_until || 0) || 0), days = p.billing === "yearly" ? 365 : 30;
+  const ok = await patchAcct(r.user_id, { plan: p.plan, billing: p.billing || "monthly", paid_until: new Date(base + days * DAY).toISOString() });
+  if (ok && await setReq(id, "done")) { toast(`${PLAN_N[p.plan]} is on for ${a.name || a.email} until ${dateS(new Date(base + days * DAY).toISOString())}.`); refreshViews(); }
+  else btn.disabled = false;
+}
+async function showProof(id) {
+  const r = reqs.find(x => x.id === id); if (!r || !r.payload.proof) return;
+  if (!live) return toast("Demo: screenshots open here once Supabase is connected.");
+  const w = window.open("", "_blank");
+  const { data, error } = await sb.storage.from("nx7-proofs").createSignedUrl(r.payload.proof, 600);
+  if (error || !data) { if (w) w.close(); return toast("Couldn't open the screenshot."); }
+  if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+}
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("tr[data-open]")) openClient(e.target.dataset.open); });
 $("#rSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { rFilter = b.dataset.s; renderReqs(); } });
 ["#q", "#fPlan", "#fSort"].forEach(s => $(s).addEventListener("input", renderClients));
