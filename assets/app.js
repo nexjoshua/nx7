@@ -49,7 +49,7 @@ const db = {
   async account() {
     if (!live) { let a = ls.get("nx7_demo_account"); if (!a) { a = { plan: "trial", trial_ends_at: new Date(Date.now() + 12 * DAY).toISOString(), created_at: new Date(Date.now() - 2 * DAY).toISOString(), channels: {} }; ls.set("nx7_demo_account", a); } return a; }
     let { data } = await sb.from("nx7_accounts").select("*").eq("user_id", user.id).maybeSingle();
-    if (!data) { const ins = await sb.from("nx7_accounts").insert({ user_id: user.id, email: user.email, name: user.name }).select().single(); data = ins.data; }
+    if (!data) { const ins = await sb.from("nx7_accounts").insert({ user_id: user.id, email: user.email || null, name: user.name, ...(user.phone ? { phone: user.phone } : {}) }).select().single(); data = ins.data; }
     return data || { plan: "trial", trial_ends_at: new Date(Date.now() + 14 * DAY).toISOString(), channels: {} };
   },
   async bot() {
@@ -285,9 +285,9 @@ $("#delBtn").addEventListener("click", async () => { if (await db.addReq("delete
   // came from the admin page before signing in? go back there
   try { const nx = sessionStorage.getItem("nx7_next"); if (nx) { sessionStorage.removeItem("nx7_next"); if (/^[a-z-]+\.html$/.test(nx)) { location.replace(nx); return; } } } catch (e) {}
   $("#demoBar").hidden = live;
-  $("#meName").textContent = user.name; $("#meMail").textContent = user.email;
+  $("#meName").textContent = user.name; $("#meMail").textContent = user.email || user.phone || "";
   { const h = new Date().getHours(), first = String(user.name || "").split(" ")[0]; $("#hello").textContent = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (first && first !== "…" ? ", " + first : ""); }
-  $("#sName").value = user.name; $("#sMail").value = user.email;
+  $("#sName").value = user.name; $("#sMail").value = user.email || user.phone || "";
   const ava = $("#meAva");
   if (user.avatar) { const img = document.createElement("img"); img.src = user.avatar; img.alt = ""; img.referrerPolicy = "no-referrer"; ava.replaceWith(img); }
   else ava.textContent = (user.name || "?").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
