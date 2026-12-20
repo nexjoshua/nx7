@@ -1249,3 +1249,41 @@ footer .soc a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
 /* Channel cards: keep their header (icon, name, status) visible; .hd is also used by the walkthrough steps. */
 .chc .hd{max-height:none;opacity:1;overflow:visible;color:inherit;font-size:inherit;line-height:inherit;margin:0}
+
+/* Connect-a-channel popup */
+.cx-steps{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:14px}
+.cx-steps li{display:flex;gap:12px;align-items:flex-start}
+.cx-n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:800}
+.cx-steps b{display:block;font-size:15px;margin-bottom:2px}.cx-steps p{margin:0;font-size:14px;line-height:1.5;color:var(--mute)}.cx-steps p b{display:inline;color:var(--ink);font-size:inherit}
+.cx-steps a{color:var(--ink);text-decoration:underline}
+.cx-copy{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.cx-copy code{font-size:15px;font-weight:700;letter-spacing:.04em;background:var(--chip);color:var(--ink);padding:7px 10px;border-radius:10px}
+.cx-copy .btn{min-height:34px;padding:0 12px;font-size:13px;gap:6px}
+.cx-form{display:grid;gap:12px;padding:16px;border-radius:16px;background:var(--chip)}
+.cx-form label{display:grid;gap:6px;font-size:13.5px;font-weight:600}
+.cx-form input:not([type=checkbox]){font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:11px 13px;width:100%;min-width:0}
+.cx-form input:not([type=checkbox]):focus{outline:none;border-color:var(--ink)}
+.cx-tick{display:flex!important;grid-template-columns:none;align-items:flex-start;gap:10px!important;font-weight:500!important;cursor:pointer}
+.cx-tick input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--ink);flex:none}
+.cx-form .btn{width:100%;justify-content:center;gap:8px}
+.cx-done{display:flex;gap:12px;padding:14px 16px;border-radius:16px;background:#dcfce7;color:#14532d}
+.cx-done i{font-size:20px;margin-top:2px}.cx-done b{display:block}.cx-done p{margin:2px 0 0;font-size:14px}
+:root[data-theme=dark] .cx-done{background:#14321f;color:#bbf7d0}
+.cx-alt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;font-size:13.5px;color:var(--mute)}
+.cx-alt span{flex:1 1 100%}.cx-alt .btn{gap:6px}
+
+/* Admin: channel setup checklist */
+.ob{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--card2);padding:10px 14px}
+.ob summary{cursor:pointer;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:10px;list-style:none}
+.ob summary::-webkit-details-marker{display:none}
+.ob-bar{width:70px;height:6px;border-radius:9px;background:var(--line);overflow:hidden;flex:none}.ob-bar i{display:block;height:100%;background:var(--ink);border-radius:9px}
+.ob-client{margin:10px 0 4px;font-size:13px;color:var(--mute)}.ob-client .fa-circle-check{color:#16a34a}
+.ob ol{list-style:none;margin:8px 0 12px;padding:0;display:grid;gap:10px}
+.ob label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.ob input{width:18px;height:18px;margin-top:2px;accent-color:var(--ink);flex:none}
+.ob label b{display:block!important;font-size:14px}.ob label small{display:block;font-size:13px;color:var(--mute);line-height:1.5}
+.ob label small a{color:var(--ink);text-decoration:underline}.ob label small code{font-size:12px;background:var(--chip);padding:1px 5px;border-radius:6px}
+.ob input:checked+span>b{text-decoration:line-through;color:var(--mute)}
+.ob .btn[disabled]{opacity:.45;cursor:not-allowed}
+.ob label small b,.ob-client b{display:inline!important;font-size:inherit;color:var(--ink)}
+.rq:has(.ob){align-items:flex-start}.rq:has(.ob)>.aic{margin-top:2px}
