@@ -211,16 +211,93 @@ function chStatus(id) {
 function renderChannels() {
   $("#chCards").innerHTML = CHANNELS.map(c => {
     const [label, cls] = chStatus(c.id);
+    const msg = cls === "on" ? "Live. Your bot is answering here." : cls === "req" ? "Requested. Joshua is connecting it and will message you when it's live." : c.id === "website" ? "Paste the widget code on your site, then tell us your address so we can check it." : "Follow a few quick steps, then we connect it for you.";
     return `<div class="cardx chc" id="ch-${c.id}"><div class="hd"><span class="ib ${c.c}"><span class="${c.ic}"></span></span><b>${c.n}</b><span class="badge ${cls}">${label}</span></div>
-      <p class="m2" style="margin:0">${cls === "on" ? "Live. nx7 is answering here." : cls === "req" ? "We're setting this up and will message you when it's live." : c.id === "website" ? "Paste the widget code on your site, then tell us your address so we can check it." : "Tell us where to connect and we'll guide you through giving access."}</p>
-      ${cls ? "" : `<button class="btn o" type="button" data-open="${c.id}" style="width:fit-content">Request connection</button><form class="frm" data-ch="${c.id}"><label>${c.field}<input id="chf-${c.id}" placeholder="${c.ph}" required></label><button class="btn" type="submit">Send request</button></form>`}</div>`;
+      <p class="m2" style="margin:0">${msg}</p>
+      ${cls === "on" ? "" : `<button class="btn ${cls ? "o" : ""}" type="button" data-connect="${c.id}" style="width:fit-content">${cls ? "See the steps again" : "Connect " + c.n.replace(/ (DMs|Business|chat)$/, "")}</button>`}</div>`;
   }).join("");
 }
-$("#chCards").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (!b) return; const card = $("#ch-" + b.dataset.open); card.classList.add("open"); b.remove(); card.querySelector("input").focus(); });
-$("#chCards").addEventListener("submit", async e => {
-  e.preventDefault(); const f = e.target, id = f.dataset.ch, v = f.querySelector("input").value.trim();
-  if (!v) { f.querySelector("input").focus(); return; }
-  if (await db.addReq("channel", { channel: id, value: v })) { toast(live ? "Request sent. We'll guide you through access within one working day." : "Demo: request saved in this browser."); renderChannels(); }
+
+/* ---------- connect a channel: clear steps, then the client tells Joshua ---------- */
+const OWNER = { email: "shuakai15@gmail.com", wa: "639696171479", waShow: "+63 969 617 1479", bizId: "1715065170003031" };
+const CONNECT = {
+  messenger: { t: "Connect Facebook Messenger", time: "About 3 minutes", field: "Your Facebook Page link", ph: "https://facebook.com/yourpage",
+    steps: [
+      ["Open Meta Business Suite", 'Go to <a href="https://business.facebook.com/settings/pages" target="_blank" rel="noopener">business.facebook.com → Settings → Pages</a> and choose your business Page.'],
+      ["Add nx7 as a Partner", "Click <b>Partners</b> → <b>Add partner</b> → <b>Give a partner access to your Page</b>, then paste this Business ID:<span class=\"cx-copy\"><code>" + OWNER.bizId + "</code><button type=\"button\" class=\"btn o sm\" data-copy=\"" + OWNER.bizId + "\"><i class=\"fa-regular fa-copy\"></i>Copy</button></span>"],
+      ["Allow messages", "Turn on access to <b>Messages</b> (choosing <b>Full control</b> is easiest), then click <b>Save</b>."]],
+    check: "I added nx7 as a Partner on my Page" },
+  instagram: { t: "Connect Instagram DMs", time: "About 4 minutes", field: "Your Instagram username", ph: "@yourbusiness",
+    steps: [
+      ["Use a Professional account", "In Instagram: <b>Settings → Account type and tools</b>. Switch to a <b>Business</b> or <b>Creator</b> account if you haven't."],
+      ["Link it to your Facebook Page", "In Meta Business Suite → <b>Settings → Instagram accounts</b>, connect your Instagram to your business Page."],
+      ["Add nx7 as a Partner", "In the same Settings, choose your Instagram account → <b>Partners</b> → <b>Add partner</b> and paste:<span class=\"cx-copy\"><code>" + OWNER.bizId + "</code><button type=\"button\" class=\"btn o sm\" data-copy=\"" + OWNER.bizId + "\"><i class=\"fa-regular fa-copy\"></i>Copy</button></span>"],
+      ["Allow access to messages", "In the Instagram app: <b>Settings → Messages and story replies → Message controls → Connected tools</b> → turn on <b>Allow access to messages</b>."]],
+    check: "I added the Partner and turned on Allow access to messages" },
+  whatsapp: { t: "Connect WhatsApp Business", time: "Early access", field: "The WhatsApp number to use (with country code)", ph: "+63 917 123 4567",
+    steps: [
+      ["Pick the number", "Use a number that <b>isn't active</b> in the WhatsApp or WhatsApp Business app, or one you can move off the app."],
+      ["Keep it close", "You'll get a verification code by SMS or call on that number when we register it."],
+      ["We'll set it up with you", "WhatsApp is in early access. Joshua will message you to do the setup together."]],
+    check: "This number is not active in the WhatsApp app (or I can move it)" },
+  website: { t: "Connect your website", time: "About 2 minutes", field: "Your website address", ph: "https://yourbusiness.com",
+    steps: [
+      ["Copy your widget code", 'Open <a href="#widget">Website widget</a> and click <b>Copy code</b>.'],
+      ["Paste it on your site", "Paste it just before <code>&lt;/body&gt;</code> on every page (or in your site builder's \"custom code\" or \"footer code\" box)."],
+      ["Check it", "Open your site: the chat bubble should show your bot's name."]],
+    check: "I pasted the widget code on my website" }
+};
+let cxId = null;
+function openConnect(id) {
+  cxId = id; const c = CONNECT[id], ch = CHANNELS.find(x => x.id === id), sent = chStatus(id)[1] === "req";
+  const body = $("#payBody");
+  body.innerHTML = `<div class="pay-hd"><span class="pay-kick"><span class="${ch.ic}"></span> ${esc(c.time)}</span><h3 id="payT">${esc(c.t)}</h3></div>
+    <ol class="cx-steps">${c.steps.map((st, i) => `<li><span class="cx-n">${i + 1}</span><div><b>${st[0]}</b><p>${st[1]}</p></div></li>`).join("")}</ol>
+    ${sent ? `<div class="cx-done"><i class="fa-solid fa-circle-check"></i><div><b>Request sent</b><p>Joshua is connecting it, usually within one working day. Questions? Message him below.</p></div></div>` : `
+    <form class="cx-form" id="cxForm"><label>${esc(c.field)}<input id="cxVal" placeholder="${esc(c.ph)}" required autocomplete="off"></label>
+      <label class="cx-tick"><input type="checkbox" id="cxTick" required><span>${esc(c.check)}</span></label>
+      <button class="btn" type="submit" id="cxSend"><i class="fa-solid fa-paper-plane"></i>I'm done, notify Joshua</button></form>`}
+    <div class="cx-alt"><span>${sent ? "Talk to Joshua" : "Prefer to message him yourself?"}</span>
+      <a class="btn o sm" id="cxMail" target="_blank" rel="noopener"><i class="fa-regular fa-envelope"></i>Email</a>
+      <a class="btn o sm" id="cxWa" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a></div>`;
+  cxLinks();
+  $("#payBk").hidden = false; $("#pay").hidden = false; requestAnimationFrame(() => { $("#payBk").classList.add("on"); $("#pay").classList.add("on"); });
+  document.body.style.overflow = "hidden";
+  const v = $("#cxVal"); if (v) setTimeout(() => v.focus(), 250);
+}
+function cxText() {
+  const c = CONNECT[cxId], v = ($("#cxVal") && $("#cxVal").value.trim()) || "", biz = bot.name || acct.name || user.email;
+  return `Hi Joshua! I've done the steps to connect ${CHANNELS.find(x => x.id === cxId).n} for ${biz}.${v ? `\n${c.field}: ${v}` : ""}\nMy nx7 email: ${user.email || ""}`;
+}
+function cxLinks() {
+  const t = cxText(), m = $("#cxMail"), w = $("#cxWa"); if (!m) return;
+  m.href = `mailto:${OWNER.email}?subject=${encodeURIComponent("Connect my " + CHANNELS.find(x => x.id === cxId).n)}&body=${encodeURIComponent(t)}`;
+  w.href = `https://wa.me/${OWNER.wa}?text=${encodeURIComponent(t)}`;
+}
+$("#chCards").addEventListener("click", e => { const b = e.target.closest("[data-connect]"); if (b) openConnect(b.dataset.connect); });
+function closeConnect() { cxId = null; closePay(); }
+$("#pay").addEventListener("click", e => { if (!payState && cxId && e.target.closest("#payX")) closeConnect(); });
+$("#payBk").addEventListener("click", () => { cxId = null; });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && cxId && !payState) closeConnect(); });
+$("#payBody").addEventListener("click", e => { if (e.target.closest('a[href="#widget"]')) closeConnect(); });
+$("#payBody").addEventListener("input", e => { if (e.target.id === "cxVal") cxLinks(); });
+$("#payBody").addEventListener("click", e => {
+  const cp = e.target.closest("[data-copy]"); if (!cp) return;
+  const v = cp.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Business ID copied."), () => prompt("Business ID", v));
+});
+$("#payBody").addEventListener("submit", async e => {
+  if (e.target.id !== "cxForm") return;
+  e.preventDefault();
+  const v = $("#cxVal").value.trim(), id = cxId, btn = $("#cxSend");
+  if (!v) { $("#cxVal").focus(); return; }
+  if (!$("#cxTick").checked) { toast("Tick the box once you've done the steps."); return; }
+  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>Sending…';
+  const ok = await db.addReq("channel", { channel: id, value: v, steps_done: true, at: new Date().toISOString() });
+  if (!ok) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>I\'m done, notify Joshua'; toast("Couldn't send. Check your connection, or use Email or WhatsApp below."); return; }
+  if (window.NX7_LEAD_URL && live) fetch(window.NX7_LEAD_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ source: "nx7-channel", channel: id, value: v, name: acct.name || "", email: user.email || "", business: bot.name || "", page: location.href }) }).catch(() => {});
+  toast(live ? "Sent! Joshua will connect it, usually within one working day." : "Demo: request saved in this browser.");
+  renderChannels(); openConnect(id);
 });
 
 /* ---------- widget ---------- */
@@ -230,7 +307,7 @@ function renderWidget() {
   window.nx7Config = {
     botName: ${JSON.stringify(n)},
     clientId: ${JSON.stringify(user.id)},
-    endpoint: "https://YOUR-PROJECT.supabase.co/functions/v1/nx7-chat"
+    endpoint: "https://nowrqacpfeggidryuygl.supabase.co/functions/v1/nx7-chat"
   };
 </script>
 <script src="${new URL("nx7-widget.js", location.href).href}" defer></script>`;
