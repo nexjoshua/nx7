@@ -1246,3 +1246,6 @@ footer .soc{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 footer .soc a{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:50%;color:var(--ink);font-size:16px;transition:transform .2s,background .2s,color .2s,border-color .2s}
 footer .soc a:hover{background:var(--ink);color:var(--bg);border-color:var(--ink);transform:translateY(-2px)}
 footer .soc a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* Channel cards: keep their header (icon, name, status) visible; .hd is also used by the walkthrough steps. */
+.chc .hd{max-height:none;opacity:1;overflow:visible;color:inherit;font-size:inherit;line-height:inherit;margin:0}
