@@ -202,6 +202,7 @@ function obHtml(r) {
   const ck = Array.isArray(p.ck) ? p.ck : [], n = steps.filter((_, i) => ck.includes(i)).length;
   return `<details class="ob" ${r.status === "open" ? "open" : ""}><summary><span class="ob-bar"><i style="width:${Math.round(n / steps.length * 100)}%"></i></span>Your setup checklist · ${n}/${steps.length}</summary>
     <p class="ob-client">${p.steps_done ? '<i class="fa-solid fa-circle-check"></i> Client says they finished their steps.' : '<i class="fa-regular fa-clock"></i> Client sent this before the guided steps, so check they added your Partner access.'}</p>
+    <div class="ob-send"><span>Send the client their steps:</span><button type="button" class="btn ghost sm" data-cxmsg="${r.id}"><i class="fa-regular fa-copy"></i>Copy message + link</button><button type="button" class="btn ghost sm" data-cxlink="${esc(p.channel)}"><i class="fa-solid fa-link"></i>Copy link only</button></div>
     <ol>${steps.map((st, i) => `<li><label><input type="checkbox" data-ob="${r.id}" data-i="${i}" ${ck.includes(i) ? "checked" : ""}><span><b>${st[0]}</b><small>${st[1]}</small></span></label></li>`).join("")}</ol>
     ${r.status === "open" ? `<button type="button" class="btn sm" data-golive="${r.id}" ${n < steps.length ? "disabled" : ""}><i class="fa-solid fa-plug-circle-check"></i>Switch ${esc((CH.find(c => c[0] === p.channel) || [0, 0, p.channel])[2])} on and mark done</button>` : ""}</details>`;
 }
@@ -219,6 +220,20 @@ document.addEventListener("change", async e => {
   t.checked ? ck.add(i) : ck.delete(i); p.ck = [...ck].sort((a, b) => a - b);
   if (await patchReq(r.id, p)) { const d = t.closest("details"); const keep = d && d.open; refreshViews(); if (keep) { const nd = document.querySelector(`[data-ob="${r.id}"]`); nd && nd.closest("details") && (nd.closest("details").open = true); } } else t.checked = !t.checked;
 });
+const CX_LINK = ch => `https://nxsvn.com/app.html?connect=${ch}#channels`;
+const CX_MSG = {
+  messenger: n => `Hi ${n}! To connect your bot to Facebook Messenger, open this link and follow the 3 short steps (about 3 minutes):\n${CX_LINK("messenger")}\n\nYou'll add nx7 as a Partner on your Page. When you're done, tap "I'm done, notify Joshua" and I'll switch it on. 🙌`,
+  instagram: n => `Hi ${n}! To connect your bot to Instagram DMs, open this link and follow the 4 short steps (about 4 minutes):\n${CX_LINK("instagram")}\n\nThe key one: in Instagram, turn on "Allow access to messages". When you're done, tap "I'm done, notify Joshua" and I'll switch it on. 🙌`,
+  whatsapp: n => `Hi ${n}! WhatsApp is in early access. Here's what you'll need (a number that isn't active in the WhatsApp app):\n${CX_LINK("whatsapp")}\n\nI'll message you to set it up together.`,
+  website: n => `Hi ${n}! Here's how to add your chat to your website (about 2 minutes):\n${CX_LINK("website")}\n\nTap "I'm done, notify Joshua" when it's on your site and I'll check it.`
+};
+function copyText(t, ok) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(ok), () => prompt("Copy this:", t)); }
+document.addEventListener("click", e => {
+  const m = e.target.closest("[data-cxmsg]");
+  if (m) { const r = reqs.find(x => x.id === +m.dataset.cxmsg); if (!r) return; const a = byId(r.user_id), first = String(a.name || "").trim().split(/\s+/)[0] || "there"; copyText((CX_MSG[r.payload.channel] || CX_MSG.website)(first), "Message copied. Paste it in Messenger, WhatsApp or email."); return; }
+  const l = e.target.closest("[data-cxlink]"); if (l) copyText(CX_LINK(l.dataset.cxlink), "Link copied.");
+});
+
 async function goLive(id) {
   const r = reqs.find(x => x.id === id); if (!r) return;
   const a = accts.find(x => x.user_id === r.user_id), ch = Object.assign({}, (a && a.channels) || {}); ch[r.payload.channel] = "on";
