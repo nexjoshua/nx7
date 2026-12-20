@@ -1,5 +1,5 @@
 /*!
- * nx7 chat widget — embeddable AI chat bubble with Home and Chat tabs.
+ * nx7 chat widget \u2014 embeddable AI chat bubble with Home and Chat tabs.
  * Paste on any website (before </body>):
  *
  *   <script>
@@ -18,14 +18,18 @@
 (function () {
   if (window.nx7 && window.nx7.__loaded) return;
 
+  var NX7_ENDPOINT = "https://nowrqacpfeggidryuygl.supabase.co/functions/v1/nx7-chat";
+  var user = window.nx7Config || {};
+  // Client mode: a business embedded its own trained bot. Nothing about nx7 is shown, only their bot.
+  var CLIENT = !!user.clientId;
   var cfg = Object.assign({
     botName: "nx7 Assistant",
-    subtitle: "AI agent · replies instantly",
+    subtitle: "AI agent \u00b7 replies instantly",
     headline: "Hello there",
     replyTime: "We usually reply in seconds",
     greeting: "Hi! I'm the nx7 assistant. I can explain how nx7 works, show pricing, start your free trial or book a demo. What would you like to know?",
     quickReplies: ["How does nx7 work?", "Pricing", "Start free trial", "Book a demo"],
-    channels: {},          // { messenger, instagram, whatsapp, email } — links shown on the Home tab
+    channels: {},          // { messenger, instagram, whatsapp, email } \u2014 links shown on the Home tab
     bookUrl: "",           // link for "Book a demo"; empty = the chat collects details
     bookLabel: "Book a demo",
     signupUrl: "signup.html",
@@ -40,20 +44,41 @@
     openOnLoad: false,
     teaser: "Hi! Have a question? I reply in seconds.", // small greeting bubble; "" turns it off
     theme: "auto"          // "auto" follows the page (data-theme or system), "light" or "dark"
-  }, window.nx7Config || {});
+  }, CLIENT ? {
+    botName: "Assistant",
+    subtitle: "Online \u00b7 replies instantly",
+    greeting: "Hi! \ud83d\udc4b How can I help you today?",
+    quickReplies: [],
+    signupUrl: "",
+    bookLabel: "Book an appointment",
+    teaser: "Hi! Have a question? We reply in seconds.",
+    logo: ""
+  } : {}, user);
   cfg.channels = cfg.channels || {};
+  if (CLIENT && (!cfg.endpoint || /YOUR-PROJECT/.test(cfg.endpoint))) cfg.endpoint = NX7_ENDPOINT; // older snippets still connect
+  if (CLIENT && user.botName && /^.+ Assistant$/.test(user.botName)) cfg._snippetName = user.botName;
+  var FALLBACK = "Thanks for your message! Our team will reply shortly.";
 
   var FA = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css";
   if (!document.querySelector('link[href*="font-awesome"]')) { var fl = document.createElement("link"); fl.rel = "stylesheet"; fl.href = FA; document.head.appendChild(fl); }
 
   var BG = cfg.gradient || cfg.color, side = cfg.position === "left" ? "left" : "right";
   var ICON = '<svg viewBox="6 18 184 180" aria-hidden="true"><line x1="62" y1="52" x2="156" y2="52" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><line x1="156" y1="52" x2="78" y2="164" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><circle cx="38" cy="52" r="24" fill="none" stroke="currentColor" stroke-width="12"/><circle cx="156" cy="52" r="30" fill="currentColor"/><circle cx="78" cy="164" r="30" fill="currentColor"/></svg>';
+  var CHAT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/></svg>';
+  if (CLIENT) ICON = CHAT;
+  // The bot's face: the business logo if they uploaded one, else the bot's first letter. Never the nx7 mark in client mode.
+  function face() {
+    if (cfg.logo && /^(https:|data:image\/)/.test(cfg.logo)) return '<img class="lg" src="' + esc(cfg.logo) + '" alt="">';
+    if (CLIENT) return '<span class="ini">' + esc((cfg.botName || "A").trim().charAt(0).toUpperCase()) + '</span>';
+    return ICON;
+  }
   var X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   var MIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   var SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var CHN = { messenger: ["fa-brands fa-facebook-messenger", "Messenger", "linear-gradient(45deg,#0099ff,#a033ff 60%,#ff5280)"], instagram: ["fa-brands fa-instagram", "Instagram", "radial-gradient(circle at 30% 107%,#fdf497 0%,#fd5949 45%,#d6249f 60%,#285aeb 90%)"], whatsapp: ["fa-brands fa-whatsapp", "WhatsApp", "#25d366"], email: ["fa-regular fa-envelope", "Email", "#3a3a4c"] };
 
   var css = [
+    ".lg{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.ini{font-weight:800;font-size:18px;line-height:1}.ch .ini{font-size:16px}.ma .ini{font-size:12px;color:#fff}.ma .lg{border-radius:9px}",
     ":host{all:initial;--bg:#ffffff;--soft:#f5f5f7;--card:#ffffff;--ink:#0b0b14;--mute:#6b6b7b;--line:#ececf0;--shadow:0 2px 14px rgba(10,10,30,.07)}",
     ":host([data-theme=dark]){--bg:#0f0f15;--soft:#0b0b10;--card:#17171f;--ink:#f4f4f6;--mute:#9a9aab;--line:#25252f;--shadow:0 2px 14px rgba(0,0,0,.4)}",
     "*{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}",
@@ -146,8 +171,8 @@
     '<div class="views">' +
     // Home view
     '<div class="v home" id="vHome">' +
-    '<div class="hh"><div class="grid"></div><div class="blob"></div><div class="blob b2"></div><div class="top"><div class="avs"><div class="av">' + ICON + '</div><span class="onl">Online</span></div><button class="ic" data-close aria-label="Minimize chat">' + MIN + '</button></div>' +
-    '<h2>' + esc(cfg.headline) + ' <span aria-hidden="true">👋</span></h2><p>' + esc(cfg.botName) + ' is here to help.</p></div>' +
+    '<div class="hh"><div class="grid"></div><div class="blob"></div><div class="blob b2"></div><div class="top"><div class="avs"><div class="av" data-face>' + face() + '</div><span class="onl">Online</span></div><button class="ic" data-close aria-label="Minimize chat">' + MIN + '</button></div>' +
+    '<h2>' + esc(cfg.headline) + ' <span aria-hidden="true">\ud83d\udc4b</span></h2><p><span data-name>' + esc(cfg.botName) + '</span> is here to help.</p></div>' +
     '<div class="cards">' +
     '<div class="card"><b>Ask a question</b><div class="rt"><i class="fa-regular fa-clock"></i>' + esc(cfg.replyTime) + '</div><button class="cta" data-go="chat">Send us a message ' + SEND + '</button></div>' +
     (chHtml ? '<div class="card"><b>Contact us on other channels</b><div class="chs">' + chHtml + '</div></div>' : "") +
@@ -156,20 +181,21 @@
     '</div></div>' +
     // Chat view
     '<div class="v" id="vChat" hidden>' +
-    '<div class="ch"><div class="av">' + ICON + '</div><div><b>' + esc(cfg.botName) + '</b><small>' + esc(cfg.subtitle) + '</small></div><button class="ic" data-close aria-label="Minimize chat">' + MIN + '</button></div>' +
+    '<div class="ch"><div class="av" data-face>' + face() + '</div><div><b data-name>' + esc(cfg.botName) + '</b><small>' + esc(cfg.subtitle) + '</small></div><button class="ic" data-close aria-label="Minimize chat">' + MIN + '</button></div>' +
     '<div class="m" aria-live="polite"></div><div class="q"></div>' +
-    '<form class="f"><input type="text" placeholder="Type your message…" aria-label="Message" autocomplete="off" maxlength="600"><button type="submit" aria-label="Send">' + SEND + '</button></form>' +
+    '<form class="f"><input type="text" placeholder="Type your message\u2026" aria-label="Message" autocomplete="off" maxlength="600"><button type="submit" aria-label="Send">' + SEND + '</button></form>' +
     '</div></div>' +
     '<div class="tabs" role="tablist" id="tabs"><button role="tab" data-tab="home" aria-selected="true"><i class="fa-solid fa-house"></i>Home</button><button role="tab" data-tab="chat" aria-selected="false"><i class="fa-regular fa-comment"></i>Chat</button></div>' +
-    (cfg.poweredBy ? '<div class="pw">Powered by <a href="https://ainexbot.com" target="_blank" rel="noopener">' + ICON + 'nx7</a></div>' : "") +
-    '</div>' + (cfg.teaser ? '<div class="tz" id="tz" role="status"><button class="tzx" type="button" aria-label="Dismiss">×</button><b>' + esc(cfg.botName) + '</b><span>' + esc(cfg.teaser) + '</span></div>' : '') + '<button class="l" aria-label="Open chat"><span class="i">' + ICON + '</span><span class="x">' + X + '</span><span class="dot">1</span></button></div>';
+    (cfg.poweredBy ? (CLIENT ? '<div class="pw">Powered by <a href="https://nxsvn.com" target="_blank" rel="noopener">nx7</a></div>' : '<div class="pw">Powered by <a href="https://ainexbot.com" target="_blank" rel="noopener">' + ICON + 'nx7</a></div>') : "") +
+    '</div>' + (cfg.teaser ? '<div class="tz" id="tz" role="status"><button class="tzx" type="button" aria-label="Dismiss">\u00d7</button><b data-name>' + esc(cfg.botName) + '</b><span>' + esc(cfg.teaser) + '</span></div>' : '') + '<button class="l" aria-label="Open chat"><span class="i">' + ICON + '</span><span class="x">' + X + '</span><span class="dot">1</span></button></div>';
 
   var W = root.querySelector(".w"), M = root.querySelector(".m"), Q = root.querySelector(".q"),
       F = root.querySelector(".f"), I = F.querySelector("input"), vHome = root.getElementById("vHome"), vChat = root.getElementById("vChat");
 
+  var NS = CLIENT ? "nx7c_" + String(cfg.clientId).slice(0, 8) + "_" : "nx7_";
   var store = {
-    get: function (k) { try { return JSON.parse(sessionStorage.getItem("nx7_" + k)); } catch (e) { return null; } },
-    set: function (k, v) { try { sessionStorage.setItem("nx7_" + k, JSON.stringify(v)); } catch (e) {} }
+    get: function (k) { try { return JSON.parse(sessionStorage.getItem(NS + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { sessionStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) {} }
   };
   var sessionId = store.get("sid") || ("s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
   store.set("sid", sessionId);
@@ -178,7 +204,7 @@
   function scroll() { M.scrollTop = M.scrollHeight; }
   function bubble(who, text) {
     var rw = document.createElement("div"); rw.className = "rw " + (who === "user" ? "me" : "bot");
-    if (who !== "user") rw.innerHTML = '<span class="ma">' + ICON + '</span>';
+    if (who !== "user") rw.innerHTML = '<span class="ma">' + (CLIENT || cfg.logo ? face() : ICON) + '</span>';
     var d = document.createElement("div"); d.className = "b"; d.textContent = text;
     var tm = document.createElement("span"); tm.className = "tm"; tm.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); d.appendChild(tm);
     rw.appendChild(d); M.appendChild(rw);
@@ -190,7 +216,7 @@
     (list || []).forEach(function (c) { var b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = function () { send(c); }; Q.appendChild(b); });
   }
   function save() { store.set("hist", history.slice(-30)); store.set("state", state); }
-  function typing() { var rw = document.createElement("div"); rw.className = "rw bot"; rw.innerHTML = '<span class="ma">' + ICON + '</span><div class="b t"><i></i><i></i><i></i></div>'; M.appendChild(rw); scroll(); return rw; }
+  function typing() { var rw = document.createElement("div"); rw.className = "rw bot"; rw.innerHTML = '<span class="ma">' + (CLIENT || cfg.logo ? face() : ICON) + '</span><div class="b t"><i></i><i></i><i></i></div>'; M.appendChild(rw); scroll(); return rw; }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function tab(name) {
@@ -254,7 +280,7 @@
     }
     if (has(t, /(trial|sign ?up|start free|try it|free)/)) return { text: "Every plan starts with a 14-day free trial: 300 AI replies, all channels, no card needed. Sign up with Google and you're in.", chips: ["Start free trial", "Pricing"] };
     if (has(t, /(price|pricing|cost|how much|plan|subscription|\$)/))
-      return { text: "nx7 plans, all with AI included:\n\n• Starter: $19/month, 1 channel + website, 1,000 AI replies\n• Growth: $39/month, all 4 channels, 3,000 AI replies, bookings\n• Pro: $79/month, 10,000 AI replies, CRM sync, priority support\n\nYearly billing gets 2 months free, and every plan starts with a 14-day free trial.", chips: ["Start free trial", "Book a demo"] };
+      return { text: "nx7 plans, all with AI included:\n\n\u2022 Starter: $19/month, 1 channel + website, 1,000 AI replies\n\u2022 Growth: $39/month, all 4 channels, 3,000 AI replies, bookings\n\u2022 Pro: $79/month, 10,000 AI replies, CRM sync, priority support\n\nYearly billing gets 2 months free, and every plan starts with a 14-day free trial.", chips: ["Start free trial", "Book a demo"] };
     if (has(t, /(how.*work|what is nx7|what does|explain)/))
       return { text: "Here's how nx7 works:\n\n1. A customer messages you on Messenger, Instagram, WhatsApp or your website.\n2. nx7's AI reads it and checks your knowledge base (prices, services, FAQs).\n3. It replies in seconds, qualifies the lead and can book an appointment.\n4. Leads are saved, and your team can take over anytime.", chips: ["Pricing", "Start free trial"] };
     if (has(t, /(channel|messenger|facebook|instagram|\big\b|whatsapp|website|widget|tiktok|telegram|viber)/))
@@ -264,7 +290,7 @@
     if (has(t, /(openai|api key|token|chatgpt)/))
       return { text: "No API keys needed. AI replies are included in your plan price, so there are no surprise AI bills.", chips: ["Pricing"] };
     if (has(t, /(hire|team|agency|ads|seo|creative|developer|custom|build|website design)/))
-      return { text: "Need more than a chatbot? The Ainex family can help:\n\n• Ainexbot: CRM, booking pages, automations and dashboards\n• ainexdev: custom websites (including 3D), apps and AI systems\n• ainexdigital: hire a full team for ads, content, SEO and automation\n\nWant me to connect you with Joshua?", chips: ["Book a demo"] };
+      return { text: "Need more than a chatbot? The Ainex family can help:\n\n\u2022 Ainexbot: CRM, booking pages, automations and dashboards\n\u2022 ainexdev: custom websites (including 3D), apps and AI systems\n\u2022 ainexdigital: hire a full team for ads, content, SEO and automation\n\nWant me to connect you with Joshua?", chips: ["Book a demo"] };
     if (has(t, /(human|agent|person|real|staff|support)/)) return { text: "Sure! I'll flag this for a person. You can also email " + cfg.contactEmail + ". Want to leave your details so we can reach you?", chips: ["Book a demo"] };
     if (has(t, /(thank|thanks|ty\b)/)) return { text: "You're welcome! Anything else I can help with?", chips: cfg.quickReplies };
     return { text: "Good question! I'm the demo version of the nx7 assistant, so I can best help with how nx7 works, pricing, the free trial or booking a demo. A trained nx7 bot answers anything about your own business.", chips: cfg.quickReplies };
@@ -279,11 +305,11 @@
   }
 
   function ask(text) {
-    if (!cfg.endpoint || state.flow) return Promise.resolve(brain(text));
+    if (!CLIENT && (!cfg.endpoint || state.flow)) return Promise.resolve(brain(text));
     return fetch(cfg.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, history: history.slice(-12), sessionId: sessionId, page: location.href, clientId: cfg.clientId }) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { return { text: j.reply || "Sorry, I didn't catch that.", chips: j.quickReplies }; })
-      .catch(function () { return brain(text); });
+      .catch(function () { return CLIENT ? { text: FALLBACK } : brain(text); });
   }
 
   function send(text) {
@@ -314,6 +340,32 @@
     if (t === "auto") { var a = document.documentElement.getAttribute("data-theme"); t = a === "dark" || a === "light" ? a : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
     host.setAttribute("data-theme", t);
   }
+  /* ---------- Client mode: load the bot the business trained (name, greeting, logo, quick questions) ---------- */
+  function applyProfile(p) {
+    if (!p) return;
+    if (p.botName) cfg.botName = p.botName;
+    if (p.greeting) cfg.greeting = p.greeting;
+    if (p.quickReplies && p.quickReplies.length) cfg.quickReplies = p.quickReplies;
+    if (p.logo) cfg.logo = p.logo;
+    if (p.color && /^#[0-9a-f]{6}$/i.test(p.color)) {
+      var c = p.color, st = root.getElementById("brand") || root.appendChild(Object.assign(document.createElement("style"), { id: "brand" }));
+      st.textContent = ".l,.hh,.cta,.ch,.ma,.me .b,.f button{background:" + c + "}.av{color:" + c + "}";
+    }
+    if (p.booking === false) { var bk = root.querySelector("[data-book]"); if (bk) bk.hidden = true; }
+    root.querySelectorAll("[data-name]").forEach(function (n) { n.textContent = cfg.botName; });
+    root.querySelectorAll("[data-face]").forEach(function (n) { n.innerHTML = face(); });
+    var pn = root.querySelector(".p"); if (pn) pn.setAttribute("aria-label", cfg.botName + " chat");
+    root.querySelector(".l").setAttribute("aria-label", "Chat with " + cfg.botName);
+    if (greeted && !history.length) { M.innerHTML = ""; bubble("bot", cfg.greeting); chips(cfg.quickReplies); }
+  }
+  function loadProfile() {
+    var cached = store.get("profile"); if (cached) applyProfile(cached);
+    fetch(cfg.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "profile", clientId: cfg.clientId }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (p) { if (p && p.botName) { store.set("profile", p); applyProfile(p); } })
+      .catch(function () {});
+  }
+
   function boot() {
     document.body.appendChild(host);
     applyTheme();
@@ -325,6 +377,7 @@
     }
     if (store.get("seen")) W.classList.add("seen");
     if (cfg.openOnLoad) open();
+    if (CLIENT) loadProfile();
   }
   if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);
 
