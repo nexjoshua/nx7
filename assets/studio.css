@@ -217,3 +217,16 @@ select.st-in{appearance:none;background-image:linear-gradient(45deg,transparent 
 .embed .st-stage{height:100vh}
 @media (max-width:980px){.embed .st-stage{height:min(54vh,460px);min-height:330px}}
 @media (max-width:980px){.guest .st-back span{display:inline}.guest .st-back{padding:0 14px;font-size:13px}}
+
+.st-brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.st-logo{width:56px;height:56px;border-radius:16px;background:var(--card2);border:1px solid var(--line2);display:grid;place-items:center;overflow:hidden;flex:none}
+.st-logo img{width:100%;height:100%;object-fit:cover}.st-logo b{font-size:22px}
+.st-brand-acts{display:flex;align-items:center;gap:10px}
+.st-up{cursor:pointer;gap:8px}
+.st-link{all:unset;cursor:pointer;font-size:13px;color:var(--mute);text-decoration:underline}
+.st-sw{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.st-swb{all:unset;cursor:pointer;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(127,127,140,.4);transition:transform .15s;position:relative;display:grid;place-items:center}
+.st-swb:hover{transform:scale(1.1)}.st-swb.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.st-swb:focus-visible{outline:3px solid var(--a1);outline-offset:2px}
+.st-swc{background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);color:#fff;font-size:11px}.st-swc input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@media(max-width:560px){.st-sw{margin-left:0}}
