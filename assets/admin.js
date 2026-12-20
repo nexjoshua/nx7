@@ -162,7 +162,7 @@ function renderReqs() {
 }
 function reqDetail(r) {
   const p = r.payload || {};
-  if (r.kind === "channel") return `${esc((CH.find(c => c[0] === p.channel) || [0, 0, p.channel])[2])}: ${esc(p.value || "")}`;
+  if (r.kind === "channel") { const v = String(p.value || ""), url = /^https?:\/\//.test(v) ? v : p.channel === "instagram" && v ? "https://instagram.com/" + v.replace(/^@/, "") : ""; return `${esc((CH.find(c => c[0] === p.channel) || [0, 0, p.channel])[2])}: ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(v)}</a>` : esc(v)}`; }
   if (r.kind === "plan") return `${esc(PLAN_N[p.plan] || p.plan)}, billed ${esc(p.billing || "monthly")}`;
   if (r.kind === "payment") {
     const amt = p.currency === "PHP" ? "₱" + Number(p.amount || 0).toLocaleString("en-PH") : "$" + (p.amount || 0);
@@ -172,9 +172,63 @@ function reqDetail(r) {
   if (r.kind === "delete") return "Delete their account and data, then confirm by email";
   return esc(JSON.stringify(p));
 }
+/* ---------- channel onboarding: Joshua's checklist for each connect request ---------- */
+const OB = {
+  messenger: [
+    ["Their Page is shared with you", 'Open <a href="https://business.facebook.com/settings/pages" target="_blank" rel="noopener">Business Settings → Accounts → Pages</a>. Their Page should be listed as shared by a partner. If not, ask them to redo step 2.'],
+    ["Add the Page to your Meta app", 'In <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com</a> → your app → <b>Messenger → Messenger API Settings</b> → <b>Add or remove Pages</b> → tick their Page.'],
+    ["Generate the token and subscribe", "Same screen: click <b>Generate</b> next to their Page and copy the token. Then <b>Add subscriptions</b> → tick <b>messages</b> and <b>messaging_postbacks</b>."],
+    ["Save the token in Apps Script", "Ainexbot Lite Apps Script → <b>Project Settings → Script properties</b> → add <code>PAGE_TOKEN_&lt;their Page ID&gt;</code> with the token. The Page ID is the number in their link, or Page → About → Page transparency."],
+    ["Switch it on in Ainexbot Admin", "Ainexbot Admin → <b>AI Chatbot</b> → their row: paste the Page ID, tick <b>Live</b>, click <b>Save</b>."],
+    ["Test from another account", "Ask a friend (not you, not the client) to message their Page. If the bot answers, it works for everyone. If not, Meta needs App Review first."]],
+  instagram: [
+    ["Their Instagram is shared with you", 'In <a href="https://business.facebook.com/settings/instagram-account-v2s" target="_blank" rel="noopener">Business Settings → Accounts → Instagram accounts</a>, their account should be listed. It must be linked to their Facebook Page.'],
+    ["Connect it in your Meta app", "Your app → <b>Messenger → Instagram settings</b> → add their Instagram account (via their Page) and subscribe to <b>messages</b>."],
+    ["Find the Instagram ID", "Business Settings → Instagram accounts → their account: copy the ID number. The Page token from Messenger covers Instagram too."],
+    ["Switch it on in Ainexbot Admin", "Ainexbot Admin → <b>AI Chatbot</b> → their row: paste the Instagram ID, tick <b>Live</b>, click <b>Save</b>."],
+    ["Test with a DM", "Ask a friend to DM their Instagram. Remind the client that <b>Allow access to messages</b> must stay on."]],
+  whatsapp: [
+    ["Reply to the client", "Let them know WhatsApp is in early access and that you'll set it up together."],
+    ["Add the number in WhatsApp Manager", 'Once your Meta business is verified: <a href="https://business.facebook.com/wa/manage/phone-numbers/" target="_blank" rel="noopener">WhatsApp Manager → Phone numbers → Add</a>, using their display name.'],
+    ["Verify the code with them", "They read you the SMS or call code. Then subscribe your app's webhook to messages for that number."],
+    ["Test it", "Send a WhatsApp message to their number from another phone."]],
+  website: [
+    ["Open their website", "Check that the chat bubble appears with their bot's name (not nx7)."],
+    ["Ask a test question", "Ask about their prices. The answer should match what they trained."],
+    ["Check it in Overview", "Their AI replies count goes up after your test."]]
+};
+function obHtml(r) {
+  const p = r.payload || {}, steps = OB[p.channel]; if (!steps) return "";
+  const ck = Array.isArray(p.ck) ? p.ck : [], n = steps.filter((_, i) => ck.includes(i)).length;
+  return `<details class="ob" ${r.status === "open" ? "open" : ""}><summary><span class="ob-bar"><i style="width:${Math.round(n / steps.length * 100)}%"></i></span>Your setup checklist · ${n}/${steps.length}</summary>
+    <p class="ob-client">${p.steps_done ? '<i class="fa-solid fa-circle-check"></i> Client says they finished their steps.' : '<i class="fa-regular fa-clock"></i> Client sent this before the guided steps, so check they added your Partner access.'}</p>
+    <ol>${steps.map((st, i) => `<li><label><input type="checkbox" data-ob="${r.id}" data-i="${i}" ${ck.includes(i) ? "checked" : ""}><span><b>${st[0]}</b><small>${st[1]}</small></span></label></li>`).join("")}</ol>
+    ${r.status === "open" ? `<button type="button" class="btn sm" data-golive="${r.id}" ${n < steps.length ? "disabled" : ""}><i class="fa-solid fa-plug-circle-check"></i>Switch ${esc((CH.find(c => c[0] === p.channel) || [0, 0, p.channel])[2])} on and mark done</button>` : ""}</details>`;
+}
+async function patchReq(id, payload) {
+  const r = reqs.find(x => x.id === id); if (!r) return false;
+  if (!live) { r.payload = payload; demoSave(); return true; }
+  const { error } = await sb.from("nx7_requests").update({ payload }).eq("id", id);
+  if (error) { toast("Couldn't save the checklist."); return false; }
+  r.payload = payload; return true;
+}
+document.addEventListener("change", async e => {
+  const t = e.target; if (!t.dataset || !t.dataset.ob) return;
+  const r = reqs.find(x => x.id === +t.dataset.ob); if (!r) return;
+  const i = +t.dataset.i, p = Object.assign({}, r.payload), ck = new Set(Array.isArray(p.ck) ? p.ck : []);
+  t.checked ? ck.add(i) : ck.delete(i); p.ck = [...ck].sort((a, b) => a - b);
+  if (await patchReq(r.id, p)) { const d = t.closest("details"); const keep = d && d.open; refreshViews(); if (keep) { const nd = document.querySelector(`[data-ob="${r.id}"]`); nd && nd.closest("details") && (nd.closest("details").open = true); } } else t.checked = !t.checked;
+});
+async function goLive(id) {
+  const r = reqs.find(x => x.id === id); if (!r) return;
+  const a = accts.find(x => x.user_id === r.user_id), ch = Object.assign({}, (a && a.channels) || {}); ch[r.payload.channel] = "on";
+  if (a && !(await patchAcct(a.user_id, { channels: ch }))) return;
+  if (await setReq(id, "done")) { toast("Connected. The client now sees it as Live."); refreshViews(); }
+}
+
 function reqItem(r) {
   const a = byId(r.user_id), ic = { channel: "plug", plan: "credit-card", golive: "rocket", delete: "trash-can", payment: "peso-sign" }[r.kind] || "inbox";
-  return `<div class="rq ${r.status === "open" ? "" : "rqd"}"><span class="aic"><i class="fa-solid fa-${ic}"></i></span><div class="rb"><b>${esc(REQ_N[r.kind] || r.kind)}</b><span>${reqDetail(r)}</span><small><button type="button" class="lnk" data-open="${esc(r.user_id)}">${esc(a.name || a.email)}</button> · ${ago(r.created_at)}</small></div>
+  return `<div class="rq ${r.status === "open" ? "" : "rqd"}"><span class="aic"><i class="fa-solid fa-${ic}"></i></span><div class="rb"><b>${esc(REQ_N[r.kind] || r.kind)}</b><span>${reqDetail(r)}</span><small><button type="button" class="lnk" data-open="${esc(r.user_id)}">${esc(a.name || a.email)}</button> · ${ago(r.created_at)}</small>${r.kind === "channel" ? obHtml(r) : ""}</div>
     ${r.kind === "payment" && r.status === "open" ? `<div class="pacts">${r.payload && r.payload.proof ? `<button type="button" class="btn ghost sm" data-proof="${r.id}"><i class="fa-regular fa-image"></i>Screenshot</button>` : ""}<button type="button" class="btn ghost sm" data-reject="${r.id}">Reject</button><button type="button" class="btn sm" data-approve="${r.id}"><i class="fa-solid fa-check"></i>Approve</button></div>`
       : r.status === "open" ? `<button type="button" class="btn sm" data-done="${r.id}"><i class="fa-solid fa-check"></i>Mark done</button>` : `<button type="button" class="btn ghost sm" data-reopen="${r.id}">Reopen</button>`}</div>`;
 }
@@ -241,6 +295,7 @@ document.addEventListener("click", async e => {
   const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); openClient(o.dataset.open); return; }
   const d = e.target.closest("[data-done]"); if (d) { if (await setReq(+d.dataset.done, "done")) { toast("Marked as done."); refreshViews(); } return; }
   const r = e.target.closest("[data-reopen]"); if (r) { if (await setReq(+r.dataset.reopen, "open")) { toast("Reopened."); refreshViews(); } return; }
+  const gl = e.target.closest("[data-golive]"); if (gl) return goLive(+gl.dataset.golive);
   const ap = e.target.closest("[data-approve]"); if (ap) return approvePay(+ap.dataset.approve, ap);
   const rj = e.target.closest("[data-reject]"); if (rj) { if (confirm("Reject this payment? The client will see that we couldn't match it.") && await setReq(+rj.dataset.reject, "rejected")) { toast("Payment rejected."); refreshViews(); } return; }
   const pf = e.target.closest("[data-proof]"); if (pf) return showProof(+pf.dataset.proof);
