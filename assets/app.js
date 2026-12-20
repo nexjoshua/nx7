@@ -520,7 +520,7 @@ $("#delBtn").addEventListener("click", async () => { if (await db.addReq("delete
 (async function boot() {
   $("#appLogo").innerHTML = (window.NX7_LOGO || "") + "nx7";
   user = await A.getUser();
-  if (!user) { location.replace("login.html"); return; }
+  if (!user) { const q = new URLSearchParams(location.search).get("connect"); if (q) try { localStorage.setItem("nx7_next_connect", JSON.stringify({ q, t: Date.now() })); } catch (e) {} location.replace("login.html"); return; }
   // came from the admin page before signing in? go back there
   try { const nx = sessionStorage.getItem("nx7_next"); if (nx) { sessionStorage.removeItem("nx7_next"); if (/^[a-z-]+\.html$/.test(nx)) { location.replace(nx); return; } } } catch (e) {}
   $("#demoBar").hidden = live;
@@ -537,5 +537,9 @@ $("#delBtn").addEventListener("click", async () => { if (await db.addReq("delete
   trackVisit(); adminLink(); afterCheckout();
   loadFx().then(() => { if (location.hash === "#billing") renderBilling(); });
   show(location.hash.slice(1) || "overview");
+  // A link from Joshua like app.html?connect=messenger#channels opens that channel's steps straight away.
+  let cx = new URLSearchParams(location.search).get("connect");
+  try { const k = JSON.parse(localStorage.getItem("nx7_next_connect") || "null"); localStorage.removeItem("nx7_next_connect"); if (!cx && k && Date.now() - k.t < 3600e3) cx = k.q; } catch (e) {}
+  if (cx && CONNECT[cx]) { if (location.hash !== "#channels") location.hash = "channels"; setTimeout(() => openConnect(cx), 350); history.replaceState(null, "", location.pathname + "#channels"); }
 })();
 }
