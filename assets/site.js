@@ -663,10 +663,17 @@ function banner() {
   const el = document.createElement("div"); el.className = "install on"; el.id = "install"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Install the nx7 app");
   el.innerHTML = '<img src="assets/icons/icon-192.png" alt=""><div><b>Get the nx7 app</b><small>Add it to your home screen in one tap.</small></div><button class="btn" type="button">Install</button><button class="x" type="button" aria-label="Dismiss">×</button>';
   document.body.appendChild(el);
+  lift();
   el.querySelector(".btn").onclick = () => NX7Install.go();
   el.querySelector(".x").onclick = () => { hideBanner(); try { localStorage.setItem("nx7_install_hide", "1"); } catch (e) {} };
 }
-function hideBanner() { const el = $("#install"); if (el) el.remove(); }
+function hideBanner() { const el = $("#install"); if (el) el.remove(); lift(); }
+/* Lift the chat button above the install bar so it never covers "Install". */
+function lift() {
+  const el = $("#install"), r = document.documentElement.style;
+  if (el) r.setProperty("--nx7-lift", Math.ceil(el.offsetHeight + 12) + "px"); else r.removeProperty("--nx7-lift");
+}
+addEventListener("resize", lift);
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; document.dispatchEvent(new Event("nx7:installable")); setTimeout(banner, 4000); });
 if (/iphone|ipad|ipod/i.test(navigator.userAgent)) setTimeout(banner, 6000);
 
