@@ -1287,3 +1287,4 @@ footer .soc a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .ob .btn[disabled]{opacity:.45;cursor:not-allowed}
 .ob label small b,.ob-client b{display:inline!important;font-size:inherit;color:var(--ink)}
 .rq:has(.ob){align-items:flex-start}.rq:has(.ob)>.aic{margin-top:2px}
+.ob-send{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px;font-size:13px;color:var(--mute)}.ob-send span{margin-right:4px}.ob-send .btn{gap:6px}
