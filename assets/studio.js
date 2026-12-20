@@ -93,7 +93,7 @@ function normal(b) {
   b = b || {}; b.faqs = Array.isArray(b.faqs) ? b.faqs : []; b.meta = b.meta || {}; b.tone = b.tone || "friendly";
   ["name", "industry", "hours", "location", "web", "services", "alert", "never"].forEach(k => { if (b[k] == null) b[k] = ""; });
   const s = b.studio = b.studio || {};
-  s.identity = Object.assign({ name: "", greeting: "", finish: "chrome", language: "auto" }, s.identity);
+  s.identity = Object.assign({ name: "", greeting: "", finish: "chrome", language: "auto", logo: "", color: "" }, s.identity);
   s.voice = Object.assign({ warmth: 4, formality: 2, length: 2, emoji: 1, po: false }, s.voice);
   s.examples = Array.isArray(s.examples) ? s.examples : [];
   s.rules = Object.assign({ booking: true, leads: true, followup: true, handover_when: "", handover_msg: "" }, s.rules);
@@ -397,6 +397,42 @@ const pairHtml = (kind, a, b) => kind === "faq"
   ? `<div class="st-pair" data-row="faq"><input class="st-in" data-faq="q" value="${esc(a)}" placeholder="Question, e.g. Do you work on Sundays?" maxlength="300" aria-label="Question"><textarea class="st-in" data-faq="a" rows="2" placeholder="Answer" maxlength="800" aria-label="Answer">${esc(b)}</textarea><button type="button" class="x" data-del="faq" aria-label="Remove this question"><i class="fa-solid fa-xmark"></i></button></div>`
   : `<div class="st-pair" data-row="ex"><input class="st-in" data-ex="c" value="${esc(a)}" placeholder="Customer says…" maxlength="300" aria-label="Customer says"><textarea class="st-in" data-ex="r" rows="2" placeholder="We reply…" maxlength="600" aria-label="We reply">${esc(b)}</textarea><button type="button" class="x" data-del="ex" aria-label="Remove this example"><i class="fa-solid fa-xmark"></i></button></div>`;
 
+/* Website chat look: the business logo and colour shown on the widget customers see. */
+const SWATCH = ["#0b0b14", "#6d4aff", "#2563eb", "#0f766e", "#16a34a", "#dc2626", "#ea580c", "#db2777"];
+function brandHtml() {
+  const id = S.bot.studio.identity, col = /^#[0-9a-f]{6}$/i.test(id.color || "") ? id.color : "#0b0b14";
+  return `<div class="st-f"><span>Website chat look <em>what customers see on your site</em></span>
+    <div class="st-brand">
+      <div class="st-logo" id="logoBox">${id.logo ? `<img src="${esc(id.logo)}" alt="Your logo">` : `<b>${esc((botName() === "your bot" ? biz() : botName()).charAt(0).toUpperCase())}</b>`}</div>
+      <div class="st-brand-acts">
+        <label class="btn o sm st-up"><input type="file" accept="image/png,image/jpeg,image/webp" id="logoIn" hidden><i class="fa-solid fa-upload"></i>${id.logo ? "Change logo" : "Upload logo"}</label>
+        ${id.logo ? `<button type="button" class="st-link" id="logoRm">Remove</button>` : ""}
+      </div>
+      <div class="st-sw" role="group" aria-label="Brand colour">${SWATCH.map(c => `<button type="button" class="st-swb${c === col ? " on" : ""}" data-color="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join("")}
+        <label class="st-swb st-swc" title="Pick any colour"><input type="color" value="${col}" data-k="studio.identity.color" aria-label="Custom brand colour"><i class="fa-solid fa-eye-dropper"></i></label></div>
+    </div><small class="st-hint">Square logo works best. No logo? We show your bot's first letter.</small></div>`;
+}
+function logoFile(f) {
+  if (!f || !/^image\//.test(f.type)) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const n = 160, c = document.createElement("canvas"); c.width = c.height = n;
+    const x = c.getContext("2d"), s = Math.min(img.width, img.height);
+    x.fillStyle = "#fff"; x.fillRect(0, 0, n, n);
+    x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n);
+    URL.revokeObjectURL(url);
+    let d = c.toDataURL("image/webp", .85); if (!/^data:image\/webp/.test(d)) d = c.toDataURL("image/png");
+    S.bot.studio.identity.logo = d; markDirty(); renderLesson();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("That image couldn't be read. Try a PNG or JPG.", 1); };
+  img.src = url;
+}
+document.addEventListener("change", e => { if (e.target.id === "logoIn") logoFile(e.target.files[0]); });
+document.addEventListener("click", e => {
+  const sw = e.target.closest("[data-color]"); if (sw) { S.bot.studio.identity.color = sw.dataset.color; markDirty(); $$(".st-swb").forEach(b => b.classList.toggle("on", b === sw)); return; }
+  if (e.target.closest("#logoRm")) { S.bot.studio.identity.logo = ""; markDirty(); renderLesson(); }
+});
+
 const VOICE = {
   warmth: ["Warmth", ["", "Calm", "Professional", "Friendly", "Warm", "Bubbly"], "Calm", "Bubbly", 1, 5],
   formality: ["Formality", ["", "Super casual", "Casual", "Balanced", "Polite", "Formal"], "Casual", "Formal", 1, 5],
@@ -425,6 +461,7 @@ const VIEWS = {
   identity: i => head(i, "Who am I?", `Give your bot a name and a first hello. This is how customers meet ${esc(biz())}, even at 2 AM.`) +
     `<div class="st-row2">${field("studio.identity.name", "Bot name", { ph: "e.g. Nova", max: 40 })}${field("name", "Business name", { ph: "CoolPro Aircon", max: 120 })}</div>` +
     field("studio.identity.greeting", "First hello", { area: 1, rows: 3, max: 400, ph: `Hi! 👋 I'm Nova from ${biz()}. How can I help you today?`, hint: "Your bot adapts this naturally for each customer." }) +
+    brandHtml() +
     `<div class="st-f"><span>Finish</span><div class="st-finish">${FINISHES.map(finBtn).join("")}</div><small class="st-hint">The look of your nx7 bot in this studio.</small></div>` +
     `<div class="st-f"><span>Language</span>${seg("studio.identity.language", [["auto", "Match the customer"], ["english", "English"], ["taglish", "Taglish"], ["tagalog", "Tagalog"]])}</div>` + teachBar(),
   voice: i => head(i, "How do I talk?", "Slide until it sounds like your team. The preview updates as you go.") +
