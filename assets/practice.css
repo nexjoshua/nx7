@@ -247,7 +247,7 @@ body.incall #view{max-width:none;padding:0}
 .pr-face.big{transition:box-shadow .25s}
 .pr-face.big.speaking{box-shadow:0 0 0 4px #22c55e88,0 30px 80px -30px #000}
 .pr-pv{position:absolute;inset:0;z-index:1;background:#000}
-.pr-pv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .28s ease}
+.pr-pv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .1s linear}
 .pr-pv .pv-talk{opacity:0}.pr-pv.talking .pv-talk{opacity:1}
 .pr-pv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 18%,transparent 70%,rgba(0,0,0,.55))}
 .pr-stage.vid .pr-face.big{display:none}
