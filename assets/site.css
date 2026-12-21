@@ -1328,3 +1328,25 @@ footer .soc a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media(min-width:1001px) and (max-width:1180px){.links a[href="resources.html"]{display:none}}
 .hb-txt h2,.hb-txt .lede{text-align:left}
 .hb-cap{bottom:auto;top:44px}
+/* homepage VA section */
+.hb-blk{padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--bg);margin:0 0 12px}
+.hb-hd{display:flex;align-items:center;gap:12px}
+.hb-hd>span{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--btn);color:var(--btnInk);font-size:15px}
+.hb-hd b{font-size:15.5px;line-height:1.3}.hb-hd em{font-style:normal;font-size:12px;font-weight:700;margin-left:6px}
+.hb-blk p{margin:10px 0 0;color:var(--mute);font-size:14.5px;line-height:1.55}
+.hb-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.hb-chips span{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);display:inline-flex;gap:6px;align-items:center}
+.hb-cta{margin-top:20px}
+.hb-fine a{color:inherit}
+.hb-bot{position:absolute;left:-18px;top:-26px;width:min(270px,64%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 24px 50px -24px rgba(11,11,20,.55);z-index:2;display:grid;gap:8px}
+.hb-bot-hd{display:flex;gap:10px;align-items:center}
+.hb-bot-hd>span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--btn);color:var(--btnInk);font-weight:800;font-size:13px}
+.hb-bot-hd b{display:block;font-size:13px}.hb-bot-hd small{display:block;font-size:11px;color:var(--mute)}
+.hb-bot p{margin:0;font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:12px}
+.hb-bot .q{background:var(--btn);color:var(--btnInk);justify-self:end;max-width:85%;border-bottom-right-radius:4px}
+.hb-bot .a{background:var(--soft);max-width:92%;border-bottom-left-radius:4px}
+.hb-media{margin-top:26px}
+@media(max-width:900px){.hb-bot{left:10px}}
+@media(max-width:480px){.hb-bot{position:relative;left:auto;top:auto;width:auto;margin:0 12px -20px;z-index:2}}
+.hirebd .hb-cap{display:none}
+.navsoon.new{background:#16a34a;color:#fff}
