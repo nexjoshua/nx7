@@ -43,7 +43,7 @@
     return v("listen") + v("talk");
   }
   /* mouth, blink and nod animation */
-  var Anim = { level: 0, target: 0, talk: false, listen: false, raf: 0, el: null, meter: null, pv: null };
+  var Anim = { level: 0, target: 0, talk: false, listen: false, raf: 0, el: null, meter: null, pv: null, words: false, lastWord: 0 };
   function animStart(el) {
     Anim.el = el; cancelAnimationFrame(Anim.raf);
     var lastOn = 0, shown = null;
@@ -52,13 +52,19 @@
       else if (Anim.talk) Anim.target = Math.max(Anim.target * 0.9, 0.25 + 0.55 * Math.abs(Math.sin(now / 95)) * Math.random());
       else Anim.target = 0;
       Anim.level += (Anim.target - Anim.level) * 0.35;
-      if (Anim.talk) lastOn = now;
-      var talking = Anim.talk || now - lastOn < 350;          // small hold so short pauses don't flicker
+      // mouth follows the voice: talk clip only while sound is actually coming out, listen clip in the pauses
+      var loud;
+      if (Anim.meter) loud = Anim.talk && Anim.level > 0.1;                      // human voice: real loudness
+      else if (Anim.words) loud = Anim.talk && now - Anim.lastWord < 380;        // browser voice: word timing
+      else loud = Anim.talk;                                                      // browser gives no timing
+      if (loud) lastOn = now;
+      var talking = loud || (Anim.talk && now - lastOn < 160);
       if (Anim.pv && shown !== talking) {
         shown = talking; Anim.pv.classList.toggle("talking", talking);
         var vid = Anim.pv.querySelector(talking ? ".pv-talk" : ".pv-listen");
         if (vid && vid.paused) { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
       }
+      if (Anim.pv && talking) { var tv = Anim.pv.querySelector(".pv-talk"); if (tv) tv.playbackRate = Math.min(1.25, 0.85 + Anim.level * 0.5); }
       // photo (voice mode, or rooms without video): gentle breathing, a little lift while speaking
       var img = el.querySelector(".pf");
       if (img) img.style.transform = "scale(" + (1.02 + Math.sin(now / 1400) * 0.006 + Anim.level * 0.012).toFixed(4) + ") translateY(" + (Anim.listen ? Math.sin(now / 520) * 1.2 : 0).toFixed(2) + "px)";
@@ -360,7 +366,8 @@
       if (v) u.voice = v; u.lang = (v && v.lang) || "en-US"; u.rate = 0.96; u.pitch = 1;
       var fin = false, end = function () { if (fin) return; fin = true; Anim.talk = false; done(); };
       u.onstart = function () { Anim.talk = true; }; u.onend = end; u.onerror = end;
-      u.onboundary = function () { Anim.target = 0.9; };
+      Anim.words = false;
+      u.onboundary = function () { Anim.target = 0.9; Anim.words = true; Anim.lastWord = performance.now(); };
       speechSynthesis.speak(u); Anim.talk = true;
       setTimeout(function () { if (!speechSynthesis.speaking && !fin) end(); }, 1500);
       setTimeout(end, 6000 + text.length * 90);   // safety net if the browser never fires onend
