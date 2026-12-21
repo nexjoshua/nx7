@@ -14,8 +14,8 @@ const LINKS = { ainexbot: "https://ainexbot.com", ainexdev: "https://ainexdev.co
 /* ---------- Plans (one source for every page) ---------- */
 const PLANS = [
   { id: "starter", n: "Starter", m: 19, d: "For solo shops getting started with one page.", f: ["1 channel + website chat widget", "1,000 AI replies a month", "Shared inbox, 1 seat", "AI trained on your FAQs and prices", "Lead capture", "Human handoff"] },
-  { id: "growth", n: "Growth", m: 39, d: "Everything most small businesses need.", f: ["All 4 channels", "3,000 AI replies a month", "3 team seats", "Appointment booking + reminders", "Automatic follow-ups", "Everything in Starter"], hl: true },
-  { id: "pro", n: "Pro", m: 79, d: "For busy teams with lots of chats.", f: ["All 4 channels, priority", "10,000 AI replies a month", "5 team seats", "Save leads to Ainexbot CRM", "Same-day priority support", "Everything in Growth"] }
+  { id: "growth", n: "Growth", m: 39, d: "Everything most small businesses need.", f: ["All 4 channels", "Unlimited AI replies*", "3 team seats", "Appointment booking + reminders", "Automatic follow-ups", "Everything in Starter"], hl: true },
+  { id: "pro", n: "Pro", m: 79, d: "For busy teams with lots of chats.", f: ["All 4 channels, priority", "Unlimited AI replies*, priority", "5 team seats", "Save leads to Ainexbot CRM", "Same-day priority support", "Everything in Growth"] }
 ];
 window.NX7_PLANS = PLANS;
 
@@ -36,6 +36,9 @@ const IND = [
   { id: "realty", who: "real estate agency", n: "Real estate", biz: "Prime Homes", hi: "Hi! Thanks for contacting Prime Homes. Buying or renting?",
     qa: [["Is the 2-bedroom unit still available?", "Yes, it's available. Would you like to schedule a viewing this week?"], ["What's the monthly payment?", "The 2-bedroom starts at $1,200 a month. I can send you the full price sheet."], ["Can I view on Sunday?", "Sunday 10:00 AM and 3:00 PM are open. Which one works?"]],
     pains: ["Leads from ads go cold", "Same listing questions", "Viewings hard to schedule"], does: ["Qualifies buyers by budget", "Books viewings", "Sends hot leads to agents"] },
+  { id: "va", who: "virtual assistant", head: "Your AI assistant, answering clients while you work", n: "Virtual assistants", biz: "Ana Reyes, VA", hi: "Hi! I'm Ana's AI assistant. Ask me about her VA services, rates or availability.",
+    qa: [["What services do you offer?", "Ana handles inbox and calendar management, customer support, GoHighLevel funnels and social media. Want her portfolio or a quick call?"], ["What's your hourly rate?", "Ana's rates start at $8 an hour, with monthly packages for ongoing work. Shall I book a 15-minute intro call?"], ["Are you available for US hours?", "Yes, Ana works US Eastern hours from the Philippines. She can start next week. What day suits you for a call?"]],
+    pains: ["Client inquiries arrive while you're asleep", "Same questions about rates and tools", "Leads from your portfolio go cold"], does: ["Answers clients 24/7 on your portfolio, website, funnel, FB page and WhatsApp", "Books discovery calls into your calendar", "Sends you hot leads with their details"] },
   { id: "shop", who: "online shop", n: "Online shop", biz: "Urban Threads", hi: "Hey! Welcome to Urban Threads. What are you looking for?",
     qa: [["Do you have this in medium?", "Yes, medium is in stock in black and white. Want me to reserve one?"], ["How long is shipping?", "Orders ship in 1 to 2 days and arrive in 3 to 5 days."], ["Where is my order?", "Send me your order number and I'll check the status for you right away."]],
     pains: ["Size and stock questions", "Order status messages", "Abandoned chats"], does: ["Answers size and stock", "Checks order status", "Follows up on unsure buyers"] }
@@ -151,7 +154,7 @@ if ($("#ibList")) {
 
 /* ---------- Industries marquee ---------- */
 if ($("#belt")) {
-  const L = ["Aircon and HVAC", "Dental clinics", "Salons and spas", "Restaurants and cafés", "Real estate", "Online shops", "Roofing and home services", "Schools and tutors", "Car services", "Gyms and studios"];
+  const L = ["Virtual assistants", "Aircon and HVAC", "Dental clinics", "Salons and spas", "Restaurants and cafés", "Real estate", "Online shops", "Roofing and home services", "Schools and tutors", "Car services", "Gyms and studios"];
   $("#belt").innerHTML = [...L, ...L].map(x => `<span><i></i>${x}</span>`).join("");
 }
 
@@ -423,8 +426,8 @@ if ($("#finder")) {
   const r = $("#fRange"), out = $("#fOut");
   const steps = [100, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 7500, 10000, 15000, 20000];
   const upd = () => {
-    const n = steps[+r.value], plan = n <= 1000 ? PLANS[0] : n <= 3000 ? PLANS[1] : PLANS[2];
-    const extra = n > 10000 ? Math.ceil((n - 10000) / 2000) : 0, price = plan.m + extra * 10, hours = Math.round(n * 2 / 60);
+    const n = steps[+r.value], plan = n <= 1000 ? PLANS[0] : n <= 10000 ? PLANS[1] : PLANS[2];
+    const extra = 0, price = plan.m, hours = Math.round(n * 2 / 60);   // Growth and Pro: unlimited AI replies (fair use)
     $("#fN").textContent = n.toLocaleString("en-US");
     out.innerHTML = `<div><span>Your plan</span><b>${plan.n}</b></div><div><span>Price</span><b>$${price}<small>/mo</small></b></div><div><span>Hours of replies saved</span><b>${hours.toLocaleString("en-US")}<small> h/mo</small></b></div>`;
     $("#fNote").textContent = extra ? `Includes ${extra} extra pack${extra > 1 ? "s" : ""} of 2,000 AI replies ($10 each). Hours assume about 2 minutes per manual reply.` : "Hours saved assume about 2 minutes per manual reply.";
@@ -531,7 +534,7 @@ if ($("#solTabs")) {
   const show = async (id, scroll) => {
     const x = IND.find(i => i.id === id) || IND[0];
     tabs.querySelectorAll("a").forEach(a => a.setAttribute("aria-selected", a.id === "st-" + x.id));
-    panel.innerHTML = `<div class="sp-l"><span class="k gt">${x.n}</span><h3>Your ${x.who}, answering every chat</h3><div class="sp-cols"><div><b>Common headaches</b><ul>${x.pains.map(p => `<li>${p}</li>`).join("")}</ul></div><div><b>What nx7 handles</b><ul class="ok">${x.does.map(p => `<li>${p}</li>`).join("")}</ul></div></div><a class="btn" href="signup.html">Start 14-day free trial</a></div><div class="sp-r"><div class="phone mini"><div class="ph-top"><div class="ava">${esc(x.biz.split(" ").map(w => w[0]).join("").slice(0, 2))}</div><div><b>${esc(x.biz)}</b><small>AI agent · online</small></div></div><div class="ph-m" id="solMsgs"></div></div><p class="sample">Sample business and conversation.</p></div>`;
+    panel.innerHTML = `<div class="sp-l"><span class="k gt">${x.n}</span><h3>${x.head || "Your " + x.who + ", answering every chat"}</h3><div class="sp-cols"><div><b>Common headaches</b><ul>${x.pains.map(p => `<li>${p}</li>`).join("")}</ul></div><div><b>What nx7 handles</b><ul class="ok">${x.does.map(p => `<li>${p}</li>`).join("")}</ul></div></div><a class="btn" href="signup.html">Start 14-day free trial</a></div><div class="sp-r"><div class="phone mini"><div class="ph-top"><div class="ava">${esc(x.biz.split(" ").map(w => w[0]).join("").slice(0, 2))}</div><div><b>${esc(x.biz)}</b><small>AI agent · online</small></div></div><div class="ph-m" id="solMsgs"></div></div><p class="sample">Sample business and conversation.</p></div>`;
     if (scroll) $("#solutions").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
     tk.dead = true; const me = tk = { dead: false }, box = $("#solMsgs");
     mb(box, "a", x.hi, x.biz + " AI");
