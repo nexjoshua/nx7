@@ -258,11 +258,15 @@
     if (state.flow === "day") {
       var pick = null; (state.days || []).forEach(function (d) { if (d.label.toLowerCase() === t) pick = d; });
       if (t === "another day") return { text: "No problem. Type the day that suits you, for example \"Friday, Jan 8\"." };
+      if (!pick && !/(mon|tue|wed|thu|fri|sat|sun|tomorrow|next|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d)/i.test(t))
+        return { text: "Let's pick the day first, then I can help with anything else. Which day works for your demo?", chips: (state.days || []).map(function (d) { return d.label; }).concat(["Another day"]) };
       state.lead.day = pick; state.lead.dayText = pick ? pick.label : raw.trim(); state.flow = "time";
       return { text: "And what time works for you? (your time, " + tzCity() + ")", chips: ["9:00 AM", "11:00 AM", "2:00 PM", "4:00 PM", "7:00 PM"] };
     }
     if (state.flow === "time") {
       var L = state.lead, tm = raw.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/i);
+      if (!tm && !/(morning|noon|afternoon|evening|night|anytime|any time|flexible)/i.test(t))
+        return { text: "Almost done! What time works for you? (your time, " + tzCity() + ")", chips: ["9:00 AM", "11:00 AM", "2:00 PM", "4:00 PM", "7:00 PM"] };
       L.preferred = L.dayText + " at " + raw.trim(); L.tz = zone();
       if (L.day && tm) {
         var h = +tm[1] % 12, mn = +(tm[2] || 0), ap = (tm[3] || "").toLowerCase();
@@ -280,7 +284,7 @@
     }
     if (has(t, /(trial|sign ?up|start free|try it|free)/)) return { text: "Every plan starts with a 14-day free trial: 300 AI replies, all channels, no card needed. Sign up with Google and you're in.", chips: ["Start free trial", "Pricing"] };
     if (has(t, /(price|pricing|cost|how much|plan|subscription|\$)/))
-      return { text: "nx7 plans, all with AI included:\n\n\u2022 Starter: $19/month, 1 channel + website, 1,000 AI replies\n\u2022 Growth: $39/month, all 4 channels, 3,000 AI replies, bookings\n\u2022 Pro: $79/month, 10,000 AI replies, CRM sync, priority support\n\nYearly billing gets 2 months free, and every plan starts with a 14-day free trial.", chips: ["Start free trial", "Book a demo"] };
+      return { text: "nx7 plans, all with AI included:\n\n\u2022 Starter: $19/month, 1 channel + website, 1,000 AI replies\n\u2022 Growth: $39/month, all 4 channels, unlimited AI replies (fair use), bookings\n\u2022 Pro: $79/month, unlimited AI replies (fair use), CRM sync, priority support\n\nYearly billing gets 2 months free, and every plan starts with a 14-day free trial.", chips: ["Start free trial", "Book a demo"] };
     if (has(t, /(how.*work|what is nx7|what does|explain)/))
       return { text: "Here's how nx7 works:\n\n1. A customer messages you on Messenger, Instagram, WhatsApp or your website.\n2. nx7's AI reads it and checks your knowledge base (prices, services, FAQs).\n3. It replies in seconds, qualifies the lead and can book an appointment.\n4. Leads are saved, and your team can take over anytime.", chips: ["Pricing", "Start free trial"] };
     if (has(t, /(channel|messenger|facebook|instagram|\big\b|whatsapp|website|widget|tiktok|telegram|viber)/))
