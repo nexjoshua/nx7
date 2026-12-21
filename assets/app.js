@@ -536,6 +536,8 @@ $("#delBtn").addEventListener("click", async () => { if (await db.addReq("delete
   fillForm(); tcReset(); renderPill();
   trackVisit(); adminLink(); afterCheckout();
   loadFx().then(() => { if (location.hash === "#billing") renderBilling(); });
+  // Signed in from nx7 Hire (practice.html)? Go back there.
+  try { const nx = JSON.parse(localStorage.getItem("nx7_next") || "null"); localStorage.removeItem("nx7_next"); if (nx && /^[a-z-]+\.html$/.test(nx.to) && Date.now() - nx.t < 3600e3) { location.replace(nx.to); return; } } catch (e) {}
   show(location.hash.slice(1) || "overview");
   // A link from Joshua like app.html?connect=messenger#channels opens that channel's steps straight away.
   let cx = new URLSearchParams(location.search).get("connect");
