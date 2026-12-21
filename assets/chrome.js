@@ -6,7 +6,7 @@
   // where demo requests from the chat and the "Book a demo" form go (Google Apps Script "nx7 Leads": sheet + email)
   window.NX7_LEAD_URL = "https://script.google.com/macros/s/AKfycby2Gh2FrJwSF5lb79sZH5sSDpqFMmJO9VANaMlgOTW4HM5CI_DmcT_p78-FxnhpK5Qn/exec";
   var page = document.body.getAttribute("data-page") || "";
-  var links = [["how", "how-it-works.html", "How it works"], ["features", "features.html", "Features"], ["integrations", "integrations.html", "Integrations"], ["solutions", "solutions.html", "Solutions"], ["pricing", "pricing.html", "Pricing"], ["work", "work.html", "Work"], ["resources", "resources.html", "Resources"], ["hire", "hire.html", 'Hire<span class="navsoon">Soon</span>']];
+  var links = [["how", "how-it-works.html", "How it works"], ["features", "features.html", "Features"], ["integrations", "integrations.html", "Integrations"], ["solutions", "solutions.html", "Solutions"], ["pricing", "pricing.html", "Pricing"], ["work", "work.html", "Work"], ["resources", "resources.html", "Resources"], ["hire", "hire.html", "Hire"]];
   // Ainex brand logos: a full URL, or a file name in assets/img/brands/. Empty = letter badge.
   var BRAND = {
     ainexbot: "https://ainexbot.com/favicon.ico?v=5",
@@ -62,8 +62,8 @@
       '<a href="https://www.youtube.com/@ainexseven" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube"><i class="fa-brands fa-youtube"></i></a>' +
       '<a href="https://www.linkedin.com/company/144280990" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>' +
       '</div></div>' +
-      '<div><b>Product</b><a href="features.html">Features</a><a href="integrations.html">Integrations</a><a href="pricing.html">Pricing</a><a href="index.html#film">Watch the demo</a><a href="hire.html">nx7 Hire <span class="navsoon">Soon</span></a></div>' +
-      '<div><b>Solutions</b><a href="solutions.html#hvac">Aircon and HVAC</a><a href="solutions.html#clinic">Clinics</a><a href="solutions.html#salon">Salons and spas</a><a href="solutions.html#shop">Online shops</a></div>' +
+      '<div><b>Product</b><a href="features.html">Features</a><a href="integrations.html">Integrations</a><a href="pricing.html">Pricing</a><a href="index.html#film">Watch the demo</a><a href="hire.html">nx7 Hire</a></div>' +
+      '<div><b>Solutions</b><a href="solutions.html#va">Virtual assistants</a><a href="solutions.html#hvac">Aircon and HVAC</a><a href="solutions.html#clinic">Clinics</a><a href="solutions.html#salon">Salons and spas</a><a href="solutions.html#shop">Online shops</a></div>' +
       '<div><b>Ainex</b><a href="ainex.html#ainexbot">Ainexbot</a><a href="https://ainexdev.com" target="_blank" rel="noopener">ainexdev (portfolio)</a><a href="ainex.html#ainexdigital">ainexdigital</a></div>' +
       '<div><b>Company</b><a href="work.html">Work by Joshua</a><a href="https://ainexbot.com" target="_blank" rel="noopener">Ainexbot</a><a href="resources.html">Resources</a><a href="resources.html#faq">FAQ</a><a href="resources.html#contact">Contact</a><a href="login.html">Log in</a></div>' +
       '<div class="bot"><span>© 2026 nx7 by Ainexbot. All rights reserved.</span><span><a href="privacy.html">Privacy</a> · <a href="mailto:shuakai15@gmail.com">shuakai15@gmail.com</a></span></div>' +
