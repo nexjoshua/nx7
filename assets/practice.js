@@ -26,17 +26,56 @@
   var ROOMS = {
     bpo: { name: "BPO Call Room", icon: "fa-headset", who: "mike", persona: "Mike Turner", role: "An American customer calls your hotline. You're the agent.", tag: "Call-center practice",
       scns: [["billing", "Double charge on the bill", "Irritated customer, charged twice"], ["cancel", "Wants to cancel", "Save the customer without being pushy"], ["tech", "Internet keeps dropping", "Troubleshoot in simple words"], ["angry", "Very angry customer", "Stay calm, take ownership"]] },
-    va: { soon: true, name: "VA & Freelancer Room", icon: "fa-laptop", who: "jake", persona: "Jake Collins", role: "A US business owner interviews you for a remote job (Upwork / OnlineJobs.ph).", tag: "Client interview",
+    va: { name: "VA & Freelancer Room", icon: "fa-laptop", who: "jake", persona: "Jake Collins", role: "A US business owner interviews you for a remote job (Upwork / OnlineJobs.ph).", tag: "Client interview",
       scns: [["general", "General Virtual Assistant", "Email, calendar, data, customer replies"], ["ghl", "GoHighLevel specialist", "Funnels, workflows, automations"], ["social", "Social media manager", "Content, Canva, results"], ["support", "Customer support", "Chat and email for an online store"]] },
     grad: { name: "Fresh Grad Room", icon: "fa-graduation-cap", who: "maya", persona: "Maya Reyes", role: "An HR recruiter in Makati interviews you for your first job.", tag: "Job interview",
       scns: [["first", "First job interview", "Tell me about yourself, strengths, goals"], ["bpohr", "BPO initial HR screening", "Night shift, stress, English check"], ["sales", "Sales associate", "Persuasion and a quick role-play"]] },
-    abroad: { soon: true, name: "Nursing & OFW Room", icon: "fa-earth-asia", who: "helen", persona: "Helen Carter", role: "An employer from abroad interviews you on a video call.", tag: "Work abroad",
+    abroad: { name: "Nursing & OFW Room", icon: "fa-earth-asia", who: "helen", persona: "Helen Carter", role: "An employer from abroad interviews you on a video call.", tag: "Work abroad",
       scns: [["nurse", "Nurse (UK hospital)", "Clinical judgement and safety"], ["caregiver", "Caregiver (Canada)", "Elderly care, patience, emergencies"], ["hotel", "Hotel staff (Dubai)", "Guest service and complaints"]] }
   };
 
   /* ---------------- the animated person (original SVG, drawn here) ---------------- */
   /* real-person photos; Mike and Maya also have talking / listening video loops */
-  var VID = { mike: true, maya: true };
+  var VID = { mike: true, maya: true, jake: true, helen: true };
+  /* first question recorded with the person's real voice (plays in video calls); later questions use the AI + Google voice */
+  var INTRO = {
+    va: { who: "jake", scns: ["general", "social", "support"], text: "Hi, I'm Jake. Thanks for joining. I'm hiring a virtual assistant for my online store. Tell me a bit about yourself." },
+    abroad: { who: "helen", scns: ["nurse"], text: "Hello, I'm Helen, a nurse recruiter from the UK. Thank you for joining. Could you tell me a little about yourself?" }
+  };
+  function introFor() { var it = INTRO[S.room]; return it && S.mode === "video" && it.scns.indexOf(S.scn) >= 0 ? it : null; }
+  var introAudio = {};
+  function loadIntro(it) {   // start downloading the intro's sound as soon as Start is tapped
+    if (!AC) return Promise.reject(new Error("no audio"));
+    if (!introAudio[it.who]) introAudio[it.who] = fetch("assets/hire/" + it.who + "-intro.m4a").then(function (r) { if (!r.ok) throw new Error("intro"); return r.arrayBuffer(); })
+      .then(function (ab) { return new Promise(function (ok, bad) { AC.decodeAudioData(ab, ok, bad); }); })
+      .catch(function (e) { introAudio[it.who] = null; throw e; });
+    return introAudio[it.who];
+  }
+  function playIntro(it, bufP) {
+    var pv = $("#pv"), v = document.createElement("video");
+    v.className = "pv-intro"; v.src = "assets/hire/" + it.who + "-intro.mp4"; v.poster = "assets/hire/" + it.who + "-poster.jpg";
+    v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; pv.appendChild(v);
+    var ready = new Promise(function (ok) { if (v.readyState >= 3) ok(); else { v.addEventListener("canplay", ok, { once: true }); setTimeout(ok, 4000); } });
+    $("#personaState").textContent = "Speaking"; addLine("ai", it.text); caption(it.text);
+    return Promise.all([bufP, ready]).then(function (x) {
+      return new Promise(function (done) {
+        if (S.done) return done();
+        var src = AC.createBufferSource(); src.buffer = x[0]; src.connect(AC.destination); ttsSrc = src;
+        v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {});
+        pv.classList.add("intro"); Anim.talk = true; Anim.meter = null;
+        src.onended = function () { ttsSrc = null; Anim.talk = false; done(); };
+        src.start();
+      });
+    }).then(function () {
+      pv.classList.remove("intro"); setTimeout(function () { v.remove(); }, 400);
+      $("#personaState").textContent = S.done ? "Call ended" : "Your turn";
+      if (S.done) return endCall(true);
+      listen();
+    }, function () {                 // sound didn't load: fall back to the normal AI voice
+      v.remove(); pv.classList.remove("intro"); caption(""); $("#log").innerHTML = "";
+      return aiSays(it.text);
+    });
+  }
   function faceSVG(key) { return '<img class="pf" src="assets/hire/' + key + '.webp" alt="" loading="lazy" decoding="async">'; }
   function videoFace(key) {
     var v = function (kind) { return '<video class="pv-' + kind + '" src="assets/hire/' + key + "-" + kind + '.mp4" poster="assets/hire/' + key + '-poster.jpg" muted loop playsinline autoplay preload="auto"></video>'; };
@@ -611,7 +650,10 @@
     var r = ROOMS[S.room], btn = $("#startBtn");
     btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Connecting…';
     unlockAudio();   // must run on the tap, so phones allow sound
+    var it = introFor(), introBuf = it ? loadIntro(it) : null;
+    if (introBuf) introBuf.catch(function () {});
     api({ action: "start", room: S.room, scenario: S.scn, mode: S.mode }).then(function (j) {
+      if (it) j.opening = it.text;     // the recorded first question replaces the AI's opening
       S.sid = j.id; S.opening = j.opening; S.history = []; S.done = false; S.busy = false; S.report = { en: null, tl: null }; S.lang = "en";
       S.metrics = { words: 0, ms: 0, fillers: 0, eyeOk: 0, eyeAll: 0 };
       var call = $("#call"); call.className = "pr-call m-" + S.mode;
@@ -627,7 +669,7 @@
       show("sCall");
       if (!LIVE) toast("Preview mode: sample questions only. The real AI runs on nxsvn.com.");
       S.t0 = Date.now(); clearInterval(S.timer); S.timer = setInterval(tick, 1000); tick();
-      return (S.mode === "video" ? startCam() : Promise.resolve()).then(function () { return aiSays(j.opening); });
+      return (S.mode === "video" ? startCam() : Promise.resolve()).then(function () { return it && introBuf ? playIntro(it, introBuf) : aiSays(j.opening); });
     }).catch(function (e) {
       if (e.code === 429 || e.code === 401) {
         if (e.reason === "signin" || !S.user) modal("Sign in to keep practicing", e.message, [['<i class="fa-brands fa-google"></i> Sign in with Google', signIn], ["Not now", function () {}]]);
@@ -660,6 +702,7 @@
     var answers = S.history.filter(function (m) { return m.role === "user"; }).length;
     var go = function () {
       S.done = true; stopListen(); stopCam(); clearInterval(S.timer); stopVoice(); if (Anim.pv) Anim.pv.querySelectorAll("video").forEach(function (v) { v.pause(); });
+    var iv = document.querySelector(".pv-intro"); if (iv) iv.remove();
       if (answers < 2) { show("sHome"); toast("Practice ended. Answer at least 2 questions to get a report."); return; }
       makeReport("en");
     };
