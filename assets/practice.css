@@ -337,3 +337,8 @@ body.incall #view{max-width:none;padding:0}
 .pr-file{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14px}
 .pr-file span{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr-tform .pr-or{font-weight:500;color:var(--ink2)}
+.hr-bonus{color:inherit;text-decoration:none;border-style:dashed}
+.hr-bonus:hover{border-color:var(--ink)}
+/* recorded first question plays on top of the loops */
+.pr-pv .pv-intro{z-index:1;opacity:0;transition:opacity .25s ease}
+.pr-pv.intro .pv-intro{opacity:1}
